@@ -98,6 +98,7 @@
     const g=new T.Mesh(new T.PlaneGeometry(CITY_MAX_X-CITY_MIN_X+30,CITY_MAX_Z-CITY_MIN_Z+30),mat);
     g.rotation.x=-Math.PI/2;g.position.set((CITY_MIN_X+CITY_MAX_X)/2,CITY_GROUND-.09,(CITY_MIN_Z+CITY_MAX_Z)/2);g.receiveShadow=true;sc.add(g);
   }
+  GAME.loading.start('city','CITY');
   window.loadGLB(CITY_FILE).then(root=>{
     root.name='Open_World_City';root.scale.setScalar(CITY_SCALE);root.position.set(CITY_X,CITY_Y,CITY_Z);root.updateMatrixWorld(true);
     fixMaterials(root);
@@ -107,9 +108,10 @@
     if(typeof window.onCityHeightReady==='function')window.onCityHeightReady();
     const toast=document.getElementById('P');if(toast){toast.textContent='CITY READY · CITY RACE UNLOCKED';toast.style.opacity=1;setTimeout(()=>toast.style.opacity=0,2200)}
     console.log('City loaded; merged draw calls:',count);
+    GAME.loading.done('city');GAME.emit('world:city-ready',{});
   }).catch(err=>{
     console.error('City model failed to load',err);
-    window.cityReady=true;
+    window.cityReady=true;GAME.loading.done('city');
     if(typeof window.onCityHeightReady==='function')window.onCityHeightReady();
   });
 })();

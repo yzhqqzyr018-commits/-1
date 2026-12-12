@@ -58,6 +58,7 @@
     el.textContent=message;el.style.opacity=1;
     clearTimeout(say.timer);say.timer=setTimeout(()=>{el.style.opacity=0},2200);
   }
+  GAME.loading.start('park','SKATEPARK');
   window.loadGLB(PARK_FILE).then(root=>{
     root.name='Imported_S-Mart_Skatepark';
     if(typeof propsRoot!=='undefined') propsRoot.visible=false;
@@ -106,11 +107,12 @@
         fillHoles();buildMinimap();
         if(typeof window.onParkHeightReady==='function')window.onParkHeightReady();
         say('SKATEPARK READY · '+meshes.length+' COLLISION PIECES');
+        GAME.loading.done('park');GAME.emit('world:park-ready',{});
       }
     }
     requestAnimationFrame(sampleRows);
   }).catch(err=>{
     console.error('Skatepark model could not load.',err);
-    say('SKATEPARK MODEL FAILED TO LOAD');
+    say('SKATEPARK MODEL FAILED TO LOAD');GAME.loading.done('park');
   });
 })();

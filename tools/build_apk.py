@@ -35,9 +35,18 @@ def log(*a):
 
 # ---------------------------------------------------------------- staging
 def stage(dst):
+    dst = os.path.abspath(dst)
+    for protected in (ROOT, WWW, os.path.expanduser('~'), '/'):
+        p = os.path.abspath(protected)
+        if dst == p or p.startswith(dst + os.sep) or dst.startswith(WWW + os.sep):
+            raise SystemExit('refusing to stage into %s' % dst)
     if os.path.exists(dst):
+        # only ever wipe a folder this script staged before (marker file) or an empty one
+        if os.listdir(dst) and not os.path.exists(os.path.join(dst, '.esp-stage')):
+            raise SystemExit('%s exists and is not a stage folder; pick an empty/new folder' % dst)
         shutil.rmtree(dst)
     os.makedirs(dst)
+    open(os.path.join(dst, '.esp-stage'), 'w').write('staged by tools/build_apk.py\n')
     bundled = {}
     for dirpath, dirnames, filenames in os.walk(WWW):
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and not d.startswith('.')]
@@ -71,6 +80,19 @@ def stage(dst):
     os.makedirs(os.path.join(dst, 'assets'), exist_ok=True)
     open(os.path.join(dst, 'assets', 'asset-data.js'), 'w').write('\n'.join(parts) + '\n')
     log('bundled %d binary assets into assets/asset-data.js' % len(bundled))
+    # inject the generated data scripts into the staged index.html
+    idx = os.path.join(dst, 'index.html')
+    html = open(idx, encoding='utf-8').read()
+    models = sorted(f for f in os.listdir(os.path.join(dst, 'models')) if f.endswith('-data.js')) \
+        if os.path.isdir(os.path.join(dst, 'models')) else []
+    import re
+    html, n1 = re.subn(r'<!-- BUNDLED-ASSETS[^>]*-->', '<script src="assets/asset-data.js"></script>', html)
+    html, n2 = re.subn(r'<!-- BUNDLED-MODELS[^>]*-->',
+                       '\n'.join('<script src="models/%s"></script>' % m for m in models), html)
+    if n1 != 1 or n2 != 1:
+        raise SystemExit('index.html must contain exactly one BUNDLED-ASSETS and one BUNDLED-MODELS marker')
+    open(idx, 'w', encoding='utf-8').write(html)
+    log('index.html: injected asset bundle + %d model bundles' % len(models))
 
 
 # ---------------------------------------------------------------- manifest
@@ -206,8 +228,15 @@ def main():
     ap.add_argument('--version-code', type=int, default=10)
     ap.add_argument('--version-name', default='3.0')
     ap.add_argument('--out', default=os.path.join(ROOT, 'dist', 'E-Scooter-Park-v3.0.apk'))
+    ap.add_argument('--stage-only', metavar='DIR', nargs='?', const=os.path.join(BUILD, 'stage', 'www'),
+                    help='only build the bundled www folder (what the APK ships) into DIR and stop; '
+                         'QA it with: node tools/qa/run.mjs --root DIR --file')
     args = ap.parse_args()
     t0 = time.time()
+    if args.stage_only:
+        stage(os.path.abspath(args.stage_only))
+        log('staged %s  (%.1fs)' % (args.stage_only, time.time() - t0))
+        return
     ensure_tools()
     stage_dir = os.path.join(BUILD, 'stage', 'www')
     stage(stage_dir)
@@ -220,6 +249,8 @@ def main():
     files = []
     for dirpath, _, filenames in os.walk(stage_dir):
         for fn in filenames:
+            if fn.startswith('.'):
+                continue
             p = os.path.join(dirpath, fn)
             files.append(('assets/www/' + os.path.relpath(p, stage_dir).replace(os.sep, '/'), p))
     for arc, p in sorted(files):

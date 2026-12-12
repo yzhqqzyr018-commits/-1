@@ -46,20 +46,80 @@
  </div>
 </div>
 
-<script src="js/three.min.js"></script>
-<script src="js/world.js"></script>
-<script src="js/props.js"></script>
-<script src="models/scooter-data.js"></script>
-<script src="models/smart-park-data.js"></script>
-<script src="models/city-data.js"></script>
-<script src="models/rider-data.js"></script>
-<script src="js/gltf-lite.js"></script>
-<script src="js/park.js"></script>
-<script src="js/city.js"></script>
-<script src="js/models.js"></script>
-<script src="js/game.js"></script>
-<script src="js/race.js"></script>
-<script src="js/menu.js"></script>
-<script src="js/shop.js"></script>
-<script src="js/polish.js"></script>
+<!-- Script order matters. Each worker may add/remove script (or stylesheet) lines ONLY inside its own
+     [Wn ...] block; everything else in this file belongs to W5 (UI/UX). See docs/STUDIO_PLAN.md. -->
+<script src="js/lib/three.min.js"></script>
+<!-- three.js r128 example add-ons (MIT): THREE.BufferGeometryUtils (merging), THREE.SkeletonUtils (cloning skinned
+     characters), THREE.Sky (physical sky). W4 owns js/lib/three-extras/ and may add more inside [W4 render]. -->
+<script src="js/lib/three-extras/BufferGeometryUtils.js"></script>
+<script src="js/lib/three-extras/SkeletonUtils.js"></script>
+<script src="js/lib/three-extras/Sky.js"></script>
+<script src="js/core/engine.js"></script>
+<!-- BUNDLED-ASSETS (build_apk.py injects assets/asset-data.js here) -->
+<!-- [W4 render] -->
+<script src="js/core/render.js"></script>
+<!-- [/W4 render] -->
+<!-- [W9 materials] -->
+<script src="js/assets/materials.js"></script>
+<!-- [/W9 materials] -->
+<!-- [W10 assets+props] -->
+<script src="js/assets/gltf-lite.js"></script>
+<script src="js/assets/props-lib.js"></script>
+<!-- [/W10 assets+props] -->
+<!-- BUNDLED-MODELS (build_apk.py injects models/*-data.js here) -->
+<!-- [W2 world] -->
+<script src="js/world/terrain.js"></script>
+<script src="js/world/legacy-props.js"></script>
+<script src="js/world/park.js"></script>
+<script src="js/world/city.js"></script>
+<script src="js/world/city-features.js"></script>
+<script src="js/world/zones.js"></script>
+<!-- [/W2 world] -->
+<!-- [W3 models] -->
+<script src="js/models/scooter.js"></script>
+<script src="js/models/rider.js"></script>
+<script src="js/models/characters.js"></script>
+<!-- [/W3 models] -->
+<!-- [W5 input] -->
+<script src="js/gameplay/input.js"></script>
+<!-- [/W5 input] -->
+<!-- [W1 gameplay] -->
+<script src="js/gameplay/physics.js"></script>
+<script src="js/gameplay/tricks.js"></script>
+<script src="js/gameplay/respawn.js"></script>
+<!-- [/W1 gameplay] -->
+<!-- [W4 camera] -->
+<script src="js/gameplay/camera.js"></script>
+<!-- [/W4 camera] -->
+<!-- [W11 anim] -->
+<script src="js/anim/anim-core.js"></script>
+<script src="js/anim/scooter-anim.js"></script>
+<script src="js/anim/rider-anim.js"></script>
+<script src="js/anim/stunts-anim.js"></script>
+<script src="js/anim/world-anim.js"></script>
+<!-- [/W11 anim] -->
+<!-- [W7 progression] -->
+<script src="js/progression/progression.js"></script>
+<!-- [/W7 progression] -->
+<!-- [W6 modes] -->
+<script src="js/modes/score.js"></script>
+<script src="js/modes/race.js"></script>
+<script src="js/modes/coins.js"></script>
+<script src="js/modes/missions.js"></script>
+<!-- [/W6 modes] -->
+<!-- [W8 audio+fx] -->
+<script src="js/audio/audio.js"></script>
+<script src="js/fx/particles.js"></script>
+<!-- [/W8 audio+fx] -->
+<!-- [W9 lookdev] -->
+<script src="js/art/lookdev.js"></script>
+<!-- [/W9 lookdev] -->
+<!-- [W5 ui] -->
+<script src="js/ui/hud.js"></script>
+<script src="js/ui/map.js"></script>
+<script src="js/ui/menu.js"></script>
+<script src="js/ui/shop.js"></script>
+<script src="js/ui/settings.js"></script>
+<!-- [/W5 ui] -->
+<script src="js/core/loop.js"></script>
 </body></html>
