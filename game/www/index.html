@@ -1,0 +1,65 @@
+<!DOCTYPE html><html lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>E-Scooter Park</title><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/menu.css"><link rel="stylesheet" href="css/shop.css"><link rel="stylesheet" href="css/pro.css"></head><body>
+<div id=SP><div class=lg><b>E-SCOOTER</b><i>PARK</i></div><div class=ld><u></u></div><small>LOADING…</small></div>
+<div id=O>
+ <div class=bg></div><div class=gr></div><div class=vg></div>
+ <div class=logo><b>E-SCOOTER</b><i>PARK</i><s>STUNT RIDE</s></div>
+ <div class=top><button id=tr aria-label=stats>&#127942;</button><button id=gs aria-label=sound>&#9881;</button></div>
+ <div class=arrow></div>
+ <nav class=mn>
+  <button id=go><span>FREE RIDE</span></button>
+  <button id=m_rc><span>CITY RACE <em>3 LAPS</em></span></button>
+  <button id=m_sh><span>SHOP</span></button>
+  <button id=m_cr><span>CRATES <em>$100</em></span></button>
+  <button id=m_tn><span>TUNING</span></button>
+  <button id=m_rd><span>MY RIDES</span></button>
+  <button id=m_hp><span>HOW TO PLAY</span></button>
+ </nav>
+ <div id=toast></div>
+ <div id=hp dir=rtl><div><h2>איך משחקים</h2><p>גז ▲ · בלימה ▼ · היגוי ◀ ▶<br>גררו על המסך לסיבוב המצלמה<br>באוויר: ◀ ▶ לספין, ▼ לסלטה<br>נחתו נקי לקבלת כסף!</p><button id=hpx>OK</button></div></div>
+ <div class=ver>v2.9</div>
+</div>
+<div id=SHOP>
+ <div class=sbg></div><div class=svg></div>
+ <div class=shd><button id=sb>&#9664; BACK</button><b>SCOOTER SHOP</b><span id=scash>$0</span></div>
+ <div class=slist id=sl></div>
+ <div class=spv><canvas id=pvc></canvas><small>DRAG TO ROTATE</small></div>
+ <div class=sinf><h3 id=sn></h3><p id=sd></p>
+  <div class=bar><span>TOP SPEED</span><i><u id=bs></u></i><em id=bst></em></div>
+  <div class=bar><span>ACCELERATION</span><i><u id=ba></u></i><em id=bat></em></div>
+  <button id=sbuy>BUY</button></div>
+ <div id=stoast></div>
+</div>
+<div id=MB>&#9776;</div>
+<div id=Q dir=rtl>📱 סובבו את הטלפון לרוחב</div>
+<canvas id=M width=320 height=180 title="Open world map"></canvas><div id=C>$0</div>
+<div id=T><div class=m id=cr>Crates<br>$100</div><div class=m id=tn>Tuning</div><div class=m id=rd>My Rides</div></div>
+<div class="b" id=J data-k=j>⬆</div><div id=W></div>
+<div id=A><div class=b id=sw>SWITCH LEG</div><div class=b data-k=nh>NO HANDS</div><div class=b data-k=w>WHEELIE</div><div class=b data-k=oh>ONE HAND</div></div>
+<div id=D><div class=b data-k=b>▼</div><div class="b big" data-k=t>▲</div></div>
+<div id=S><div class="b l" data-k=l>◀</div><div class="b l" data-k=r>▶</div></div>
+<div id=K><div id=sp>0</div><div id=md><i>ECO</i><i>SPORT</i><i>RACE</i></div></div><div id=P></div>
+<div id="WM" aria-label="World map">
+ <div class="wm-panel">
+  <div class="wm-head"><div><b>WORLD MAP</b><small>TAP A DESTINATION TO TELEPORT</small></div><button id="mapClose" aria-label="Close map">✕</button></div>
+  <canvas id="WMCanvas" width="1280" height="720"></canvas>
+  <div class="wm-legend"><button id="tpPark"><i class="park-dot"></i>SKATEPARK</button><button id="tpCity"><i class="city-dot"></i>CITY</button></div>
+ </div>
+</div>
+
+<script src="js/three.min.js"></script>
+<script src="js/world.js"></script>
+<script src="js/props.js"></script>
+<script src="models/scooter-data.js"></script>
+<script src="models/smart-park-data.js"></script>
+<script src="models/city-data.js"></script>
+<script src="models/rider-data.js"></script>
+<script src="js/gltf-lite.js"></script>
+<script src="js/park.js"></script>
+<script src="js/city.js"></script>
+<script src="js/models.js"></script>
+<script src="js/game.js"></script>
+<script src="js/race.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/polish.js"></script>
+</body></html>

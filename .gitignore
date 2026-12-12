@@ -1,0 +1,7 @@
+build/
+dist/
+keys/
+__pycache__/
+*.pyc
+node_modules/
+game/www/.qa/
