@@ -1,0 +1,197 @@
+[
+{
+"wait": 2500
+},
+{
+"shot": "p01-menu"
+},
+{
+"waitFor": "window.cityReady && window.parkReady",
+"timeout": 180000,
+"required": true
+},
+{
+"click": "#go"
+},
+{
+"wait": 600
+},
+{
+"assert": "GAME.state === 'play'",
+"msg": "FREE RIDE enters play"
+},
+{
+"eval": "teleport('park')"
+},
+{
+"wait": 500
+},
+{
+"hold": {
+"t": 1
+},
+"ms": 3000
+},
+{
+"assert": "S.v > 5",
+"msg": "park: throttle accelerates"
+},
+{
+"shot": "p02-park-ride"
+},
+{
+"hold": {
+"t": 1,
+"l": 1
+},
+"ms": 1500
+},
+{
+"assert": "Math.abs(S.lean) > 0.02",
+"msg": "park: steering leans the rider"
+},
+{
+"shot": "p03-park-turn"
+},
+{
+"hold": {
+"t": 1,
+"j": 1
+},
+"ms": 200
+},
+{
+"wait": 250
+},
+{
+"shot": "p04-park-air"
+},
+{
+"waitFor": "!S.air",
+"timeout": 20000
+},
+{
+"eval": "k.b = 1"
+},
+{
+"waitFor": "S.v < 1.5 && !S.air",
+"timeout": 20000
+},
+{
+"eval": "k.b = 0"
+},
+{
+"assert": "S.v < 1.5",
+"msg": "park: brake stops the scooter"
+},
+{
+"stats": "park"
+},
+{
+"eval": "teleport('city')"
+},
+{
+"wait": 800
+},
+{
+"hold": {
+"t": 1
+},
+"ms": 4000
+},
+{
+"assert": "S.v > 5",
+"msg": "city: throttle accelerates"
+},
+{
+"shot": "p05-city-ride"
+},
+{
+"stats": "city"
+},
+{
+"eval": "RACE.start()"
+},
+{
+"wait": 500
+},
+{
+"assert": "RACE.state.st === 'cd'",
+"msg": "race: countdown starts"
+},
+{
+"shot": "p06-race-countdown"
+},
+{
+"waitFor": "RACE.state.st === 'run'",
+"timeout": 20000
+},
+{
+"assert": "RACE.state.st === 'run'",
+"msg": "race: running after the countdown"
+},
+{
+"hold": {
+"t": 1
+},
+"ms": 3000
+},
+{
+"shot": "p07-race-run"
+},
+{
+"eval": "RACE.reset()"
+},
+{
+"eval": "openShop()"
+},
+{
+"wait": 1500
+},
+{
+"assert": "getComputedStyle(document.getElementById('SHOP')).display !== 'none'",
+"msg": "shop opens"
+},
+{
+"shot": "p08-shop"
+},
+{
+"eval": "document.getElementById('SHOP').style.display = 'none'"
+},
+{
+"eval": "openWorldMap()"
+},
+{
+"wait": 700
+},
+{
+"shot": "p09-map"
+},
+{
+"eval": "closeWorldMap()"
+},
+{
+"eval": "S.air = 1; S.vy = -20; S.y = H(S.x, S.z) + 0.05"
+},
+{
+"wait": 400
+},
+{
+"assert": "S.crash > 0",
+"msg": "hard landing causes a wipeout"
+},
+{
+"shot": "p10-crash"
+},
+{
+"waitFor": "S.crash === 0",
+"timeout": 20000
+},
+{
+"assert": "S.crash === 0",
+"msg": "rider recovers after the wipeout"
+},
+{
+"shot": "p11-recovered"
+}
+]
