@@ -1,0 +1,142 @@
+[
+ {
+  "waitFor": "window.cityReady && window.parkReady && window.PROG",
+  "timeout": 180000
+ },
+ {
+  "eval": "PROG.suspendSave(true); localStorage.removeItem('esp3.save'); localStorage.g = JSON.stringify({c: 1234, l: 7, o: ['classic','blaze'], e: 'blaze'}); localStorage.bestRace = '88.5'; location.reload()"
+ },
+ {
+  "wait": 1500
+ },
+ {
+  "waitFor": "window.cityReady && window.parkReady && window.PROG && RIDER.ready",
+  "timeout": 180000
+ },
+ {
+  "assert": "S.cash >= 3284 && S.cash < 3300",
+  "msg": "cash kept + v2.9 tuning levels 6,7 refunded (3284, minus coin pickups tolerance)"
+ },
+ {
+  "assert": "PROG.owned('blaze') && PROG.owned('classic') && S.eq === 'blaze'",
+  "msg": "owned/equipped migrated"
+ },
+ {
+  "assert": "JSON.parse(localStorage['esp3.save']).version === 1 && localStorage.bestRace === '88.5'",
+  "msg": "esp3.save written, bestRace kept"
+ },
+ {
+  "assert": "S.lvl === 0 && window.scBonus === 0 && window.scAcc === 1",
+  "msg": "legacy physics terms neutralised"
+ },
+ {
+  "assert": "PROG.upgrades('blaze')[0].level === 5 && PROG.upgrades('classic')[0].level === 5",
+  "msg": "tuning migrated to motor lv5 on owned scooters"
+ },
+ {
+  "assert": "Math.abs(GAME.vehicle.topSpeed - (22 + 25)) < 1e-9 && Math.abs(GAME.vehicle.accel - 1.35*1.2) < 1e-9",
+  "msg": "GAME.vehicle = blaze base + motor 5"
+ },
+ {
+  "assert": "PROG.catalog().length === 5 && PROG.catalog().map(s=>s.id).join() === 'classic,blaze,volt,atlas,phantom'",
+  "msg": "5 scooters"
+ },
+ {
+  "assert": "PROG.buy('volt').ok === false",
+  "msg": "volt locked by level"
+ },
+ {
+  "eval": "PROG.addXp(2000,'qa')"
+ },
+ {
+  "assert": "PROG.level >= 4 && PROG.xpToNext > 0",
+  "msg": "xp raises level"
+ },
+ {
+  "eval": "PROG.addCash(5000,'qa')"
+ },
+ {
+  "wait": 600
+ },
+ {
+  "assert": "PROG.buy('volt').ok && PROG.owned('volt')",
+  "msg": "buy volt"
+ },
+ {
+  "assert": "PROG.equip('volt') && S.eq === 'volt' && Math.abs(GAME.vehicle.topSpeed - 12) < 1e-9",
+  "msg": "equip volt changes GAME.vehicle"
+ },
+ {
+  "assert": "(() => { const c0 = S.cash, t0 = GAME.vehicle.topSpeed; const r = PROG.buyUpgrade('volt','motor'); return r.ok && S.cash < c0 && Math.abs(GAME.vehicle.topSpeed - t0 - 5) < 1e-9; })()",
+  "msg": "motor upgrade +5 km/h and costs cash"
+ },
+ {
+  "assert": "PROG.buyUpgrade('atlas','motor').ok === false",
+  "msg": "cannot upgrade unowned"
+ },
+ {
+  "assert": "(() => { const c0 = S.cash; GAME.emit('reward', {cash: 7, reason: 'qa'}); const ok = S.cash === c0 + 7; return ok; })()",
+  "msg": "reward pays exactly once"
+ },
+ {
+  "assert": "(() => { const x0 = PROG.totalXp; GAME.emit('reward', {cash: 0, xp: 33, reason: 'qa'}); return PROG.totalXp === x0 + 33; })()",
+  "msg": "reward xp"
+ },
+ {
+  "eval": "GAME.emit('jump', {})"
+ },
+ {
+  "eval": "GAME.emit('land', {spin: 360, flips: 1, clean: true, impact: 2, hands: 0, manual: 0, quality: 'perfect', air: 3.5})"
+ },
+ {
+  "wait": 800
+ },
+ {
+  "assert": "PROG.achievementDone('first_jump') && PROG.achievementDone('spin360') && PROG.achievementDone('backflip') && PROG.achievementDone('air3')",
+  "msg": "achievements fire"
+ },
+ {
+  "assert": "PROG.achievements().length >= 20",
+  "msg": ">= 20 achievements"
+ },
+ {
+  "click": "#go"
+ },
+ {
+  "wait": 800
+ },
+ {
+  "assert": "PROG.dailyStatus().claimedToday",
+  "msg": "daily bonus claimed on first ride"
+ },
+ {
+  "eval": "teleport('park')"
+ },
+ {
+  "hold": {
+   "t": 1
+  },
+  "ms": 3000
+ },
+ {
+  "assert": "PROG.stats.distance > 5 && PROG.stats.topSpeed > 5",
+  "msg": "distance/top speed stats"
+ },
+ {
+  "eval": "PROG.equip('classic'); window.__v0 = GAME.vehicle.topSpeed"
+ },
+ {
+  "assert": "PROG.save() === undefined && JSON.parse(localStorage['esp3.save']).owned.includes('volt')",
+  "msg": "saved"
+ },
+ {
+  "eval": "localStorage['esp3.save'] = '{corrupt'; PROG.load()"
+ },
+ {
+  "assert": "PROG.owned('classic') && PROG.catalog().length === 5",
+  "msg": "corrupt save does not crash"
+ },
+ {
+  "shot": "w07-progression"
+ }
+]
