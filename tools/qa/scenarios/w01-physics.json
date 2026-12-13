@@ -1,0 +1,118 @@
+[
+ {
+  "waitFor": "window.cityReady && window.parkReady",
+  "timeout": 180000,
+  "required": true
+ },
+ {
+  "click": "#go"
+ },
+ {
+  "wait": 500
+ },
+ {
+  "eval": "window.W01LAB = (function () {\n  const dt = 1 / 60, gy = 6; let saved = null, segs = [], ev = [];\n  const EVN = ['takeoff', 'jump', 'land', 'crash', 'collide', 'wheelie', 'trick:start', 'trick', 'trick:fail', 'combo:end', 'grind:start', 'grind:end', 'respawn'];\n  EVN.forEach(n => GAME.on(n, e => ev.push(Object.assign({ ev: n }, e))));\n  const HH = (x, z) => { let y = gy; for (const s of segs) if (z >= s.z0 && z < s.z1) y += s.y0 + (s.y1 - s.y0) * (z - s.z0) / (s.z1 - s.z0); return y; };\n  function flat(on, sg) {\n    if (on && !saved) {\n      saved = { H: H, pr: window.parkReady, cb: window.cityBlockedAt, env: window.envTrees, trees: trees.slice(), col: GAME.world.colliders.slice(), rails: GAME.world.rails.slice() };\n      segs = sg || []; H = HH; window.parkReady = false; window.cityBlockedAt = null; window.envTrees = []; trees.length = 0;\n      GAME.world.colliders.length = 0; GAME.world.rails.length = 0; PHYS.rebuild();\n    } else if (on) { segs = sg || []; GAME.world.colliders.length = 0; GAME.world.rails.length = 0; PHYS.rebuild(); }\n    else if (!on && saved) {\n      H = saved.H; window.parkReady = saved.pr; window.cityBlockedAt = saved.cb; window.envTrees = saved.env;\n      trees.length = 0; saved.trees.forEach(t => trees.push(t));\n      GAME.world.colliders.length = 0; saved.col.forEach(c => GAME.world.colliders.push(c));\n      GAME.world.rails.length = 0; saved.rails.forEach(c => GAME.world.rails.push(c));\n      saved = null; PHYS.rebuild();\n    }\n  }\n  function clearKeys() { for (const n in k) k[n] = 0; }\n  function reset(x, z, h, v) { PHYS.resetState(); S.x = x; S.z = z; S.h = h; S.v = v || 0; S.y = H(x, z); S.lx = x; S.lz = z; ev.length = 0; clearKeys(); }\n  function run(keys, secs, onStep) {\n    clearKeys(); Object.assign(k, keys || {});\n    const N = Math.round(secs / dt); let i = 0;\n    for (; i < N; i++) { step(dt); if (S.z > 240) S.z -= 480; if (onStep && onStep((i + 1) * dt) === true) { i++; break; } }\n    clearKeys(); return i * dt;\n  }\n  const r1 = x => Math.round(x * 10) / 10, r2 = x => Math.round(x * 100) / 100;\n  const evs = n => ev.filter(e => e.ev === n);\n  function accel(mode, keys) {\n    S.mode = mode; reset(0, -250, 0, 0); let t30 = null, t50 = null;\n    run(keys || { t: 1 }, 40, t => { const kmh = S.v * 3.6; if (t30 === null && kmh >= 30) t30 = r2(t); if (t50 === null && kmh >= 50) t50 = r2(t); S.z = S.z; });\n    return { mode, top: r1(S.v * 3.6), t30, t50 };\n  }\n  function brake(kmh, hold) {\n    S.mode = 1; reset(0, -250, 0, kmh / 3.6); let d = 0, pz = S.z;\n    const t = run({ b: 1 }, 10, () => { d += Math.abs(S.z - pz); pz = S.z; return S.v < .05; });\n    return { from: kmh, dist: r2(d), time: r2(t) };\n  }\n  function jump(kmh, thr) {\n    S.mode = 1; reset(0, -250, 0, kmh / 3.6); const g0 = S.y; let apex = 0, took = false, airT = 0;\n    run({ t: thr ? 1 : 0, j: 1 }, .05);\n    run({ t: thr ? 1 : 0 }, 4, t => { if (S.air) took = true; apex = Math.max(apex, S.y - g0); if (took && !S.air) { airT = r2(t + .05); return true; } });\n    const l = evs('land')[0] || null; return { kmh, apex: r2(apex), airT, quality: l && l.quality, impact: l && r1(l.impact), crash: evs('crash').length };\n  }\n  function turn(kmh) {\n    S.mode = 1; reset(0, -250, 0, kmh / 3.6); const tv = kmh / 3.6; let yaw = 0, ph, n = 0, ls = 0;\n    run({ r: 1 }, .8, () => { S.v = tv; S.z = -250; S.x = 0; }); ph = S.h;\n    run({ r: 1 }, 2, () => { yaw += S.h - ph; ph = S.h; n++; S.v = tv; ls += Math.abs(S.lean); S.z = -250; S.x = 0; });\n    const w = Math.abs(yaw) / (n * dt); return { kmh, yawRate: r2(w), radius: r1(tv / w), leanDeg: r1(ls / n * 57.3) };\n  }\n  /* takeoff ramp: 6 m long, 1.15 m high, ending at z=-134 (then flat ground) */\n  const RAMP = [{ z0: -140, z1: -134, y0: 0, y1: 1.15 }, { z0: -134, z1: 999, y0: 0, y1: 0 }];\n  /* run up the ramp, jump on the lip; optional per-step callback decides keys while in the air */\n  function ramp(opts) {\n    flat(true, RAMP); S.mode = 1; reset(0, -165, 0, (opts.kmh || 40) / 3.6); S.y = H(0, -165);\n    run({ t: 1 }, 6, () => { S.v = Math.max(S.v, (opts.kmh || 40) / 3.6 * .95); return S.z > -135.1; });\n    let kj = 1, tt = 0; k.t = 1; k.j = 1;\n    const out = { air: 0, apex: 0 }; let took = false;\n    run({ t: 1, j: 1 }, 6, t => { tt = t; if (t > .06) k.j = 0; if (S.air) { took = true; out.apex = Math.max(out.apex, S.y); } if (opts.air) opts.air(t); return took && !S.air && S.grind === null; });\n    return out;\n  }\n  function spin360() { ramp({ air: t => { k.l = t < .9 ? 1 : 0; if (t > .9) k.l = 0; } }); const l = evs('land')[0] || {}; return { spin: l.spin, quality: l.quality, crash: evs('crash').length, tr: evs('trick').map(e => e.id + ':' + e.count) }; }\n  function whip(barspin) {\n    let act = null; ramp({ air: t => { k.t = barspin ? 1 : 0; if (t > .25) k.x = t < .32 ? 1 : 0; if (TRICKS.active && TRICKS.active.id === (barspin ? 'barspin' : 'tailwhip') && !act) act = Object.assign({}, TRICKS.active); } });\n    const l = evs('land')[0] || {}; return { quality: l.quality, crash: evs('crash').length, started: evs('trick:start').map(e => e.id), tricks: evs('trick').map(e => e.id + ':' + e.count), active: act && act.id, dur: act && act.dur };\n  }\n  function whipDouble() { ramp({ air: t => { k.t = 0; k.x = (t > .2 && t < .25) || (t > .4 && t < .45) ? 1 : 0; } }); return { tricks: evs('trick').map(e => e.id + ':' + e.count), crash: evs('crash').length }; }\n  function whipFail() {\n    let forced = false;\n    ramp({ air: t => { k.t = 0; k.x = t > .2 && t < .25 ? 1 : 0; if (TRICKS.active && TRICKS.active.id === 'tailwhip' && TRICKS.active.p > .3 && !forced) { forced = true; S.y = H(S.x, S.z) + .05; S.vy = -3; } } });\n    return { forced, crash: evs('crash').map(e => e.reason), fail: evs('trick:fail').map(e => e.id), land: evs('land').length };\n  }\n  function superman() { ramp({ air: t => { k.t = 0; k.nh = t > .15 && t < .75 ? 1 : 0; k.x = t > .15 && t < .75 ? 1 : 0; } }); return { tricks: evs('trick').map(e => e.id), crash: evs('crash').length }; }\n  function supermanFail() { ramp({ air: t => { k.t = 0; k.nh = t > .15 ? 1 : 0; k.x = t > .15 ? 1 : 0; } }); return { crash: evs('crash').map(e => e.reason), fail: evs('trick:fail').map(e => e.id) }; }\n  function backflip() { ramp({ air: t => { k.b = t < .85 ? 1 : 0; } }); const l = evs('land')[0] || {}; return { flips: l.flips, quality: l.quality, crash: evs('crash').length, tr: evs('trick').map(e => e.id + ':' + e.count) }; }\n  function hands(nh) { ramp({ air: t => { k.nh = nh && t > .15 && t < 1.0 ? 1 : 0; } }); const l = evs('land')[0] || {}; return { quality: l.quality, tr: evs('trick').map(e => e.id), crash: evs('crash').length }; }\n  function grind(steer, len) {\n    flat(true, []); GAME.world.addRail({ a: [0, gy + .5, -118], b: [0, gy + .5, -118 + (len || 22)], kind: 'rail', id: 'qa-rail' });\n    S.mode = 1; reset(0, -126, 0, 9);\n    let balMax = 0, started = null;\n    run({ t: 1 }, .6, () => { S.v = Math.max(S.v, 9); }); run({ t: 1, j: 1 }, .05);\n    run({ t: 1 }, 6, t => { if (S.grind !== null) { balMax = Math.max(balMax, Math.abs(S.bal)); if (steer) { k.r = S.bal > .2 ? 1 : 0; k.l = S.bal < -.2 ? 1 : 0; } } if (evs('grind:end').length) return true; });\n    const s = evs('grind:start')[0], e = evs('grind:end')[0];\n    return { start: s && s.kind, end: e && e.reason, time: e && r2(e.time), fail: e && e.fail, balMax: r2(balMax), trick: evs('trick').map(x => x.id), crash: evs('crash').length };\n  }\n  function collide(top) {\n    flat(true, []); GAME.world.addCollider({ shape: 'circle', x: 0, z: -100, r: 1.5, top: gy + top });\n    GAME.world.addCollider({ shape: 'box', x: 4, z: -100, hw: 1, hd: 1, rot: .6, top: gy + top });\n    S.mode = 1; reset(0.4, -112, 0, 6); run({ t: 1 }, 5, () => { S.v = Math.min(S.v, 6); });\n    const c = evs('crash').length; return { z: r2(S.z), x: r2(S.x), y: r2(S.y), v: r1(S.v), crash: c, collide: evs('collide').length };\n  }\n  function drop(h, thr) {\n    flat(true, [{ z0: -140, z1: -120, y0: h, y1: h }]); S.mode = 1; reset(0, -135, 0, 8);\n    run({ t: thr ? 1 : 0 }, 4, () => { return S.z > -118 && !S.air; }); const l = evs('land')[0], c = evs('crash')[0];\n    return { h, thr, quality: l ? l.quality : (c ? 'bail' : null), impact: l && r1(l.impact) };\n  }\n  function manual() {\n    flat(true, []); S.mode = 1; reset(0, -250, 0, 6); run({ w: 1 }, 1.5, () => { S.z = -250; }); const m = S.manual, a = TRICKS.active && TRICKS.active.id, ws = S.wh;\n    run({ w: 1, b: 1 }, 1.2, () => { S.v = Math.max(S.v, 5); S.z = -250; }); const n = S.nose, a2 = TRICKS.active && TRICKS.active.id;\n    run({}, .3); return { manual: m, active: a, nose: n, active2: a2, tr: evs('trick').map(e => e.id), wh: r2(ws) };\n  }\n  function all() {\n    const o = {}; flat(true, []);\n    o.accel = [0, 1, 2].map(m => accel(m)); o.boost = accel(1, { t: 1, w: 1 });\n    o.brake30 = brake(30); o.brake60 = brake(60);\n    o.jump = [jump(15, 0), jump(30, 1)];\n    o.turn = [10, 30, 60].map(v => turn(v));\n    o.manual = manual();\n    o.perfect = jump(20, 1); o.drop2 = drop(2, 1); o.drop5 = drop(5, 0); o.drop7 = drop(7, 0);\n    o.collideHigh = collide(3); o.collideLow = collide(.2);\n    o.grind = grind(true); o.grindFall = grind(false, 70);\n    o.spin360 = spin360(); o.whip = whip(0); o.barspin = whip(1); o.whipDbl = whipDouble(); o.superman = superman(); o.superFail = supermanFail(); o.whipFail = whipFail(); o.backflip = backflip(); o.nohand = hands(1); o.superOk = null;\n    flat(false); return o;\n  }\n  return { flat, reset, run, ev: () => ev, all, dt, grind, collide, spin360, whip, ramp };\n})();\n;1"
+ },
+ {
+  "eval": "GAME.setState('pause'); window.W01R = W01LAB.all(); JSON.stringify(W01R)"
+ },
+ {
+  "assert": "W01R.accel[0].top > 29 && W01R.accel[0].top < 40",
+  "msg": "ECO top speed ~35 km/h"
+ },
+ {
+  "assert": "W01R.accel[1].top > 54 && W01R.accel[1].top < 68",
+  "msg": "SPORT top speed ~58-62 km/h"
+ },
+ {
+  "assert": "W01R.accel[2].top > 80 && W01R.accel[2].top < 95",
+  "msg": "RACE top speed ~85-92 km/h"
+ },
+ {
+  "assert": "W01R.accel[2].t50 < W01R.accel[1].t50 && W01R.accel[1].t50 < 9",
+  "msg": "RACE accelerates faster than SPORT"
+ },
+ {
+  "assert": "W01R.brake30.dist > 1.5 && W01R.brake30.dist < 6",
+  "msg": "stopping distance from 30 km/h is sane"
+ },
+ {
+  "assert": "W01R.brake60.dist > W01R.brake30.dist * 2.5",
+  "msg": "braking distance grows with speed"
+ },
+ {
+  "assert": "W01R.jump[0].apex > .6 && W01R.jump[0].apex < 1.5",
+  "msg": "jump apex height ~0.9 m"
+ },
+ {
+  "assert": "W01R.perfect.quality === 'perfect'",
+  "msg": "simple jump + throttle lands PERFECT"
+ },
+ {
+  "assert": "W01R.manual.manual === true && W01R.manual.active === 'manual' && W01R.manual.nose === true",
+  "msg": "manual + nose manual"
+ },
+ {
+  "assert": "W01R.drop5.quality === 'sloppy' || W01R.drop5.quality === 'clean'",
+  "msg": "5 m drop is not a bail"
+ },
+ {
+  "assert": "W01R.drop7.quality === 'sloppy'",
+  "msg": "7 m drop (sloppy, no bail)"
+ },
+ {
+  "assert": "W01R.collideHigh.z < -98 && W01R.collideHigh.crash === 0",
+  "msg": "collider (top 3 m) blocks the path, no bail at 6 m/s"
+ },
+ {
+  "assert": "W01R.collideLow.z > -98",
+  "msg": "low collider (0.2 m) is ridden over"
+ },
+ {
+  "assert": "W01R.grind.start === 'grind' && W01R.grind.end && W01R.grind.crash === 0 && W01R.grind.trick.indexOf('grind') >= 0",
+  "msg": "grind on a test rail (start/end + trick)"
+ },
+ {
+  "assert": "W01R.grindFall.end === 'fall'",
+  "msg": "no balance input -> fall off the rail"
+ },
+ {
+  "assert": "W01R.spin360.spin === 360 && W01R.spin360.crash === 0",
+  "msg": "360 landed (land spin 360)"
+ },
+ {
+  "assert": "W01R.whip.tricks.indexOf('tailwhip:1') >= 0 && W01R.whip.active === 'tailwhip' && W01R.whip.crash === 0",
+  "msg": "tailwhip via k.x ('trick' id tailwhip)"
+ },
+ {
+  "assert": "W01R.barspin.tricks.indexOf('barspin:1') >= 0",
+  "msg": "barspin = TRICK with throttle held"
+ },
+ {
+  "assert": "W01R.whipDbl.tricks.indexOf('tailwhip:2') >= 0",
+  "msg": "double tap = double tailwhip"
+ },
+ {
+  "assert": "W01R.superman.tricks.indexOf('superman') >= 0 && W01R.superman.crash === 0",
+  "msg": "superman (TRICK + no-hands) scores"
+ },
+ {
+  "assert": "W01R.superFail.crash.length === 1",
+  "msg": "landing in superman = bail"
+ },
+ {
+  "assert": "W01R.whipFail.fail.indexOf('tailwhip') >= 0 && W01R.whipFail.crash.length === 1",
+  "msg": "landing mid-whip = bail"
+ },
+ {
+  "assert": "W01R.backflip.flips === 1 && W01R.backflip.crash === 0",
+  "msg": "backflip lands"
+ },
+ {
+  "assert": "W01R.nohand.tr.indexOf('nohander') >= 0",
+  "msg": "no-hander scores"
+ },
+ {
+  "eval": "GAME.setState('play'); 1"
+ }
+]
