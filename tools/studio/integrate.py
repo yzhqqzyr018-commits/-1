@@ -88,8 +88,12 @@ def main():
         if ok:
             subprocess.run(['git', '-C', wt, 'add', '-A', '--'] + ok, check=True)
             subprocess.run(['git', '-C', wt, '-c', 'user.name=E-Scooter Park Studio', '-c', 'user.email=studio@escooterpark.local',
-                            'commit', '-q', '-m', msg], check=True)
+                            'commit', '-q', '-m', msg + TRAILER], check=True)
             print('committed %d owned files on %s' % (len(ok), git(wt, 'rev-parse', '--abbrev-ref', 'HEAD').strip()))
+
+
+TRAILER = ('\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n'
+           'Claude-Session: https://claude.ai/code/session_01YWrYfn5czVjjhRzat6okoo')
 
 
 if __name__ == '__main__':
