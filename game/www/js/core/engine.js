@@ -123,13 +123,57 @@ window.GAME = (function () {
                    top = world-space height of the obstacle top (rider can't pass below it)
          rail      {a:[x,y,z], b:[x,y,z], kind:'rail'|'ledge'|'box', id}   grindable edge
          path      {id, kind:'sidewalk'|'road'|'race', pts:[[x,y,z],...], loop:bool}   walk/drive lines
-         spawn     name -> {x, z, h}  (heading h in radians, 0 = +Z) */
+         spawn     name -> {x, z, h}  (heading h in radians, 0 = +Z)
+         surface   analytic ride surface (ramp kit pieces: quarter pipes, banks, kickers, decks, boxes, spines, roll-ins)
+                   {id, kind:'qp'|'bank'|'kicker'|'deck'|'box'|'spine'|'stairs'|'roll'|'flat', mat:'wood'|'concrete'|'metal',
+                    x, z, r,                    bounding circle in world space (used by the spatial index)
+                    heightAt(x, z) -> y|null    world-space top height at world (x,z); null/undefined outside the piece
+                    tr?: {ox, oz, dx, dz, y0, R, lipY, vert, len}
+                         transition description for vert physics (quarter pipes, half-pipe walls, spine sides):
+                         (ox,oz) point on the bottom line where the curve meets the flat, (dx,dz) horizontal unit vector
+                         pointing UP the wall, y0 flat height at the bottom, R curve radius (m), lipY coping height,
+                         vert straight vertical extension below the coping (m, 0 = none), len coping length (m, centred
+                         on (ox,oz) along the perpendicular of (dx,dz)) }
+                   Heights are analytic (no baked grid), so transitions stay smooth at any speed.
+                   surfaceAt(x, z, yHint) -> {y, s} | null : the highest surface under (x,z); with yHint, the highest
+                   one whose top is <= yHint + 0.6 (lets riders roll UNDER decks/platforms). H(x,z) (W2) folds it in. */
     world: {
-      colliders: [], rails: [], paths: [], spawns: Object.create(null),
+      colliders: [], rails: [], paths: [], spawns: Object.create(null), surfaces: [],
       addCollider(c) { G.world.colliders.push(c); G.emit('world:collider', c); return c; },
       addRail(r) { G.world.rails.push(r); G.emit('world:rail', r); return r; },
       addPath(p) { G.world.paths.push(p); G.emit('world:path', p); return p; },
-      setSpawn(name, s) { G.world.spawns[name] = s; return s; }
+      setSpawn(name, s) { G.world.spawns[name] = s; return s; },
+      _sgrid: new Map(), _SC: 8,
+      _skey(gx, gz) { return (gx + 32768) * 65536 + (gz + 32768); },
+      addSurface(s) {
+        const W = G.world, C = W._SC, r = Math.max(.5, s.r || 10);
+        s._cells = [];
+        for (let gx = Math.floor((s.x - r) / C); gx <= Math.floor((s.x + r) / C); gx++)
+          for (let gz = Math.floor((s.z - r) / C); gz <= Math.floor((s.z + r) / C); gz++) {
+            const key = W._skey(gx, gz); let l = W._sgrid.get(key);
+            if (!l) W._sgrid.set(key, l = []);
+            l.push(s); s._cells.push(key);
+          }
+        W.surfaces.push(s); G.emit('world:surface', s); return s;
+      },
+      removeSurface(s) {
+        const W = G.world, i = W.surfaces.indexOf(s); if (i < 0) return false;
+        W.surfaces.splice(i, 1);
+        for (const key of s._cells || []) { const l = W._sgrid.get(key); if (l) { const j = l.indexOf(s); if (j >= 0) l.splice(j, 1); } }
+        G.emit('world:surface-removed', s); return true;
+      },
+      surfaceAt(x, z, yHint) {
+        const W = G.world, l = W._sgrid.get(W._skey(Math.floor(x / W._SC), Math.floor(z / W._SC)));
+        if (!l || !l.length) return null;
+        const lim = Number.isFinite(yHint) ? yHint + .6 : Infinity;
+        let best = null, by = -Infinity;
+        for (const s of l) {
+          const y = s.heightAt(x, z);
+          if (y === null || y === undefined || !Number.isFinite(y) || y > lim) continue;
+          if (y > by) { by = y; best = s; }
+        }
+        return best ? { y: by, s: best } : null;
+      }
     },
 
     /* ---- art direction values (W9 decides them, W4's renderer applies them) ---- */
