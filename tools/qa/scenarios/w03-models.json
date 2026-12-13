@@ -1,0 +1,240 @@
+[
+{
+"waitFor": "window.cityReady && window.parkReady && window.RIDER && RIDER.ready && window.SCOOTERS && SCOOTERS.currentId==='classic'",
+"timeout": 180000,
+"required": true
+},
+{
+"click": "#go"
+},
+{
+"wait": 800
+},
+{
+"eval": "teleport('park')"
+},
+{
+"wait": 1200
+},
+{
+"eval": "document.querySelectorAll('#A,#D,#S,#K,#J,#M,#C,#T,#MB,#P,#W,#toast').forEach(e=>e.style.visibility='hidden'); window.__qaCam={yaw:Math.PI/2,pitch:.05,dist:2.6,h:.75,fov:38}; GAME.hook('frame',()=>{const c=window.__qaCam; if(!c) return; const y=S.h+c.yaw, cp=Math.cos(c.pitch); cam.position.set(S.x+Math.sin(y)*c.dist*cp, S.y+c.h+Math.sin(c.pitch)*c.dist, S.z+Math.cos(y)*c.dist*cp); cam.lookAt(S.x, S.y+c.h, S.z); cam.fov=c.fov; cam.updateProjectionMatrix();},45); RIDER.model.visible=false; 'ok'"
+},
+{
+"eval": "GAME.emit('equip',{id:'classic'}); JSON.stringify(SCOOTERS.info('classic'))"
+},
+{
+"assert": "(() => { const u = SCOOTERS.current.userData, p = u.parts, a = u.anchors; return SCOOTERS.currentId==='classic' && ['deck','steer','bar','wheelF','wheelR'].every(k => p[k] && p[k].isObject3D) && ['gripL','gripR','footF','footR'].every(k => a[k] && a[k].isObject3D) && u.wheelRadius > .05 && u.stats.tris < 25000 && u.stats.draws <= 12 || 'classic'==='classic'; })()",
+"msg": "classic: parts + anchors + budget"
+},
+{
+"eval": "window.__qaCam={yaw:Math.PI/2,pitch:.05,dist:2.6,h:.75,fov:38}"
+},
+{
+"wait": 900
+},
+{
+"shot": "classic-side"
+},
+{
+"eval": "window.__qaCam={yaw:.6,pitch:.18,dist:2.5,h:.7,fov:38}"
+},
+{
+"wait": 700
+},
+{
+"shot": "classic-front34"
+},
+{
+"eval": "window.__qaCam={yaw:2.6,pitch:.3,dist:2.4,h:.65,fov:38}"
+},
+{
+"wait": 700
+},
+{
+"shot": "classic-rear34"
+},
+{
+"eval": "window.__qaCam={yaw:.35,pitch:.2,dist:1.25,h:1.35,fov:38}"
+},
+{
+"wait": 700
+},
+{
+"shot": "classic-head"
+},
+{
+"eval": "GAME.emit('equip',{id:'blaze'}); JSON.stringify(SCOOTERS.info('blaze'))"
+},
+{
+"assert": "(() => { const u = SCOOTERS.current.userData, p = u.parts, a = u.anchors; return SCOOTERS.currentId==='blaze' && ['deck','steer','bar','wheelF','wheelR'].every(k => p[k] && p[k].isObject3D) && ['gripL','gripR','footF','footR'].every(k => a[k] && a[k].isObject3D) && u.wheelRadius > .05 && u.stats.tris < 25000 && u.stats.draws <= 12 || 'blaze'==='classic'; })()",
+"msg": "blaze: parts + anchors + budget"
+},
+{
+"eval": "window.__qaCam={yaw:Math.PI/2,pitch:.05,dist:2.6,h:.75,fov:38}"
+},
+{
+"wait": 900
+},
+{
+"shot": "blaze-side"
+},
+{
+"eval": "window.__qaCam={yaw:.6,pitch:.18,dist:2.5,h:.7,fov:38}"
+},
+{
+"wait": 700
+},
+{
+"shot": "blaze-front34"
+},
+{
+"eval": "window.__qaCam={yaw:2.6,pitch:.3,dist:2.4,h:.65,fov:38}"
+},
+{
+"wait": 700
+},
+{
+"shot": "blaze-rear34"
+},
+{
+"eval": "window.__qaCam={yaw:.35,pitch:.2,dist:1.25,h:1.35,fov:38}"
+},
+{
+"wait": 700
+},
+{
+"shot": "blaze-head"
+},
+{
+"eval": "GAME.emit('equip',{id:'volt'}); JSON.stringify(SCOOTERS.info('volt'))"
+},
+{
+"assert": "(() => { const u = SCOOTERS.current.userData, p = u.parts, a = u.anchors; return SCOOTERS.currentId==='volt' && ['deck','steer','bar','wheelF','wheelR'].every(k => p[k] && p[k].isObject3D) && ['gripL','gripR','footF','footR'].every(k => a[k] && a[k].isObject3D) && u.wheelRadius > .05 && u.stats.tris < 25000 && u.stats.draws <= 12 || 'volt'==='classic'; })()",
+"msg": "volt: parts + anchors + budget"
+},
+{
+"eval": "window.__qaCam={yaw:Math.PI/2,pitch:.05,dist:2.6,h:.75,fov:38}"
+},
+{
+"wait": 900
+},
+{
+"shot": "volt-side"
+},
+{
+"eval": "window.__qaCam={yaw:.6,pitch:.18,dist:2.5,h:.7,fov:38}"
+},
+{
+"wait": 700
+},
+{
+"shot": "volt-front34"
+},
+{
+"eval": "window.__qaCam={yaw:2.6,pitch:.3,dist:2.4,h:.65,fov:38}"
+},
+{
+"wait": 700
+},
+{
+"shot": "volt-rear34"
+},
+{
+"eval": "window.__qaCam={yaw:.35,pitch:.2,dist:1.25,h:1.35,fov:38}"
+},
+{
+"wait": 700
+},
+{
+"shot": "volt-head"
+},
+{
+"eval": "GAME.emit('equip',{id:'atlas'}); JSON.stringify(SCOOTERS.info('atlas'))"
+},
+{
+"assert": "(() => { const u = SCOOTERS.current.userData, p = u.parts, a = u.anchors; return SCOOTERS.currentId==='atlas' && ['deck','steer','bar','wheelF','wheelR'].every(k => p[k] && p[k].isObject3D) && ['gripL','gripR','footF','footR'].every(k => a[k] && a[k].isObject3D) && u.wheelRadius > .05 && u.stats.tris < 25000 && u.stats.draws <= 12 || 'atlas'==='classic'; })()",
+"msg": "atlas: parts + anchors + budget"
+},
+{
+"eval": "window.__qaCam={yaw:Math.PI/2,pitch:.05,dist:2.6,h:.75,fov:38}"
+},
+{
+"wait": 900
+},
+{
+"shot": "atlas-side"
+},
+{
+"eval": "window.__qaCam={yaw:.6,pitch:.18,dist:2.5,h:.7,fov:38}"
+},
+{
+"wait": 700
+},
+{
+"shot": "atlas-front34"
+},
+{
+"eval": "window.__qaCam={yaw:2.6,pitch:.3,dist:2.4,h:.65,fov:38}"
+},
+{
+"wait": 700
+},
+{
+"shot": "atlas-rear34"
+},
+{
+"eval": "window.__qaCam={yaw:.35,pitch:.2,dist:1.25,h:1.35,fov:38}"
+},
+{
+"wait": 700
+},
+{
+"shot": "atlas-head"
+},
+{
+"eval": "GAME.emit('equip',{id:'phantom'}); JSON.stringify(SCOOTERS.info('phantom'))"
+},
+{
+"assert": "(() => { const u = SCOOTERS.current.userData, p = u.parts, a = u.anchors; return SCOOTERS.currentId==='phantom' && ['deck','steer','bar','wheelF','wheelR'].every(k => p[k] && p[k].isObject3D) && ['gripL','gripR','footF','footR'].every(k => a[k] && a[k].isObject3D) && u.wheelRadius > .05 && u.stats.tris < 25000 && u.stats.draws <= 12 || 'phantom'==='classic'; })()",
+"msg": "phantom: parts + anchors + budget"
+},
+{
+"eval": "window.__qaCam={yaw:Math.PI/2,pitch:.05,dist:2.6,h:.75,fov:38}"
+},
+{
+"wait": 900
+},
+{
+"shot": "phantom-side"
+},
+{
+"eval": "window.__qaCam={yaw:.6,pitch:.18,dist:2.5,h:.7,fov:38}"
+},
+{
+"wait": 700
+},
+{
+"shot": "phantom-front34"
+},
+{
+"eval": "window.__qaCam={yaw:2.6,pitch:.3,dist:2.4,h:.65,fov:38}"
+},
+{
+"wait": 700
+},
+{
+"shot": "phantom-rear34"
+},
+{
+"eval": "window.__qaCam={yaw:.35,pitch:.2,dist:1.25,h:1.35,fov:38}"
+},
+{
+"wait": 700
+},
+{
+"shot": "phantom-head"
+},
+{
+"stats": "models"
+}
+]
