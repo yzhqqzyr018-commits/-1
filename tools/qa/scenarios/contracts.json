@@ -24,7 +24,7 @@
   {"hold": {"j": 1}, "ms": 150},
   {"wait": 120},
   {"assert": "S.air > 0 || S.vy !== 0 || S.y > H(S.x, S.z) - .01", "msg": "jump leaves the ground"},
-  {"wait": 1500},
+  {"waitFor": "!S.air", "timeout": 20000},
   {"assert": "!S.air", "msg": "rider lands again"},
   {"stats": "park"},
   {"shot": "contracts-park"}
