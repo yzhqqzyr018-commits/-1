@@ -1,0 +1,30 @@
+[
+ {
+  "waitFor": "window.cityReady && window.parkReady",
+  "timeout": 180000,
+  "required": true
+ },
+ {
+  "click": "#go"
+ },
+ {
+  "wait": 500
+ },
+ {
+  "eval": "window.W01RIDE = (function(){\n  const out=[]; const ev=[]; ['land','crash','takeoff','collide'].forEach(n=>GAME.on(n,e=>ev.push(Object.assign({ev:n},e))));\n  function ride(r, v, trick){\n    PHYS.resetState(); ev.length=0; for(const n in k)k[n]=0;\n    const fx=Math.sin(r.h), fz=Math.cos(r.h);\n    S.h=r.h; S.x=r.x-fx*16; S.z=r.z-fz*16; S.y=H(S.x,S.z); S.v=v; S.lx=S.x; S.lz=S.z;\n    k.t=1; let airSeen=false, ti=0;\n    for(let i=0;i<60*6;i++){ step(1/60); if(S.air){airSeen=true; if(trick && S.airT>.15) k.x=1; if (trick&&S.airT>.2) k.x=0;} if(airSeen&&!S.air&&S.grind===null) break; if(S.crash) break; }\n    const l=ev.filter(e=>e.ev==='land')[0], c=ev.filter(e=>e.ev==='crash')[0];\n    return {v, air:airSeen, land:l&&l.quality, impact:l&&Math.round(l.impact*10)/10, crash:c&&c.reason, apex:0};\n  }\n  return {ride, all(){ const res=[]; (window.cityRamps||[]).slice(0,3).forEach((r,i)=>[10,15,20].forEach(v=>res.push(Object.assign({ramp:i},ride(r,v,false))))); return res; }};\n})();1"
+ },
+ {
+  "eval": "GAME.setState('pause'); window.W01RR=W01RIDE.all(); JSON.stringify(W01RR)"
+ },
+ {
+  "assert": "W01RR.length>=3 && W01RR.every(r=>!r.crash)",
+  "msg": "city ramps at 10/15/20 m/s never bail"
+ },
+ {
+  "assert": "W01RR.some(r=>r.air)",
+  "msg": "ramps launch the rider"
+ },
+ {
+  "eval": "GAME.setState('play'); 1"
+ }
+]
