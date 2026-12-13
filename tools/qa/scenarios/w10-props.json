@@ -1,0 +1,141 @@
+[
+ {
+  "waitFor": "window.cityReady && window.parkReady && window.RIDER && RIDER.ready && window.SCOOTERS && SCOOTERS.current && SCOOTERS.current !== SB",
+  "timeout": 180000,
+  "required": true
+ },
+ {
+  "click": "#go"
+ },
+ {
+  "wait": 600
+ },
+ {
+  "assert": "PROPS.types().length >= 32 && !['streetlight','bench','bin','hydrant','bollard','planter','bus_stop','traffic_light','sign_stop','sign_speed','billboard','barrier','cone','fence','rail_grind','box_grind','kicker','quarter_pipe','funbox','tree_broadleaf','tree_pine','tree_palm','bush','rock','car_sedan','car_hatch','van','bike_rack','picnic_table','flag','trash_bag','manhole'].some(t => PROPS.types().indexOf(t) < 0)",
+  "msg": "all 32 promised prop types are implemented"
+ },
+ {
+  "assert": "PROPS.types().every(t => { const o = PROPS.make(t, {lod: 0}); return !o.userData.placeholder && o.children.length > 0 && PROPS.footprint(t) && PROPS.footprint(t).r > 0; })",
+  "msg": "every type builds real geometry and has a footprint"
+ },
+ {
+  "assert": "(() => { const a = PROPS.collider('bench', 10, 20, .5, 3); const c = PROPS.collider('hydrant', 1, 2, 0, 0); return a.shape === 'box' && a.hw === .9 && Math.abs(a.top - 3.9) < 1e-6 && c.shape === 'circle' && c.r > 0 && PROPS.collider('manhole', 0, 0, 0, 0) === null; })()",
+  "msg": "PROPS.collider returns W1 format"
+ },
+ {
+  "eval": "(() => { GAME.dynamicResolution = false; rn.setPixelRatio(1); rn.setSize(innerWidth, innerHeight, false); const gx = 4000, gz = 4000; const root = new THREE.Group(); root.name = 'W10_GALLERY'; sc.add(root); window.__gal = { root, gx, gz, sets: [] }; const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x55585b, roughness: .95 })); floor.rotation.x = -Math.PI / 2; floor.position.set(gx, 0, gz); floor.receiveShadow = true; root.add(floor); const sets = [['streetlight','traffic_light','sign_stop','sign_speed','flag','bollard','hydrant','bin'], ['bench','picnic_table','bike_rack','planter','cone','barrier','trash_bag','manhole'], ['bus_stop','billboard','fence'], ['rail_grind','box_grind','kicker','quarter_pipe','funbox'], ['tree_broadleaf','tree_pine','tree_palm','bush','rock'], ['car_sedan','car_hatch','van']]; const out = []; sets.forEach((names, si) => { let x = 0; const placed = []; names.forEach(n => { const f = PROPS.footprint(n); const w = Math.max(f.w || 0, f.d || 0, 0.7) + (si === 0 ? 2.2 : 1.8); const o = PROPS.make(n, {lod: 0}); o.position.set(gx + x + w / 2, 0, gz + si * 60); if (n === 'cone') { for (let k = 1; k < 3; k++) { const c2 = PROPS.make(n, {lod: 0}); c2.position.set(gx + x + w / 2 + k * .7, 0, gz + si * 60 + k * .4); root.add(c2); } } root.add(o); placed.push(n); x += w; }); window.__gal.sets.push({ cx: gx + x / 2, cz: gz + si * 60, width: x, names: placed }); out.push(placed.join(',') + ' w=' + x.toFixed(1)); }); window.__galCam = null; GAME.hook('frame', () => { const q = window.__galCam; if (!q) return; cam.position.set(q.p[0], q.p[1], q.p[2]); cam.lookAt(q.t[0], q.t[1], q.t[2]); cam.fov = q.fov || 40; cam.updateProjectionMatrix(); }, 46); return out.join(' | '); })()"
+ },
+ {
+  "eval": "(() => { const g = window.__gal.sets[0]; window.__galCam = {p: [g.cx, 3.4, g.cz + g.width * 0.62], t: [g.cx, 2.6, g.cz], fov: 38}; })()"
+ },
+ {
+  "wait": 700
+ },
+ {
+  "shot": "p1-street-poles"
+ },
+ {
+  "eval": "(() => { const g = window.__gal.sets[1]; window.__galCam = {p: [g.cx, 2.6, g.cz + g.width * 0.55], t: [g.cx, 0.5, g.cz], fov: 38}; })()"
+ },
+ {
+  "wait": 700
+ },
+ {
+  "shot": "p2-street-furniture"
+ },
+ {
+  "eval": "(() => { const g = window.__gal.sets[2]; window.__galCam = {p: [g.cx + 1, 3, g.cz + 11], t: [g.cx, 2.3, g.cz], fov: 45}; })()"
+ },
+ {
+  "wait": 700
+ },
+ {
+  "shot": "p3-busstop-billboard"
+ },
+ {
+  "eval": "(() => { const g = window.__gal.sets[3]; window.__galCam = {p: [g.cx, 4.5, g.cz + g.width * 0.7], t: [g.cx, 0.9, g.cz], fov: 40}; })()"
+ },
+ {
+  "wait": 700
+ },
+ {
+  "shot": "p4-skate"
+ },
+ {
+  "eval": "(() => { const g = window.__gal.sets[4]; window.__galCam = {p: [g.cx, 4.5, g.cz + g.width * 0.7], t: [g.cx, 3.2, g.cz], fov: 42}; })()"
+ },
+ {
+  "wait": 700
+ },
+ {
+  "shot": "p5-nature"
+ },
+ {
+  "eval": "(() => { const g = window.__gal.sets[5]; window.__galCam = {p: [g.cx + 4, 2.6, g.cz + g.width * 0.62], t: [g.cx, 0.8, g.cz], fov: 36}; })()"
+ },
+ {
+  "wait": 700
+ },
+ {
+  "shot": "p6-vehicles"
+ },
+ {
+  "eval": "(() => { const g = window.__gal.sets[5]; window.__galCam = {p: [g.cx - 7, 1.8, g.cz + 3.2], t: [g.cx - 3.5, 0.7, g.cz], fov: 34}; })()"
+ },
+ {
+  "wait": 700
+ },
+ {
+  "shot": "p7-car-close"
+ },
+ {
+  "eval": "(() => { const L = []; for (let i = 0; i < 400; i++) L.push({x: 4000 + (i % 20) * 7 - 70, z: 4400 + Math.floor(i / 20) * 7 - 70, ry: i * .7, s: .8 + (i % 5) * .12, c: [0xc0392b, 0xe67e22, 0x4d7c2a, 0x6a9a30, 0x58903a][i % 5]}); const t = PROPS.instance('tree_broadleaf', L, {}); t.name = 'W10_INST'; __gal.root.add(t); window.__inst = t; return t.userData.instances.hiCount + '/' + t.userData.instances.loCount; })()"
+ },
+ {
+  "assert": "__inst.userData.instances.hiCount + __inst.userData.instances.loCount === 400",
+  "msg": "instanced forest: 400 trees placed, split into hi/lo LOD"
+ },
+ {
+  "eval": "window.__galCam = {p: [4000, 14, 4330], t: [4000, 4, 4400], fov: 55}"
+ },
+ {
+  "wait": 900
+ },
+ {
+  "eval": "PROPS.update(); 'ok'"
+ },
+ {
+  "shot": "p8-instanced-forest"
+ },
+ {
+  "eval": "(() => { const r = {}; PROPS.types().forEach(t => { r[t] = PROPS.stats(t); }); return JSON.stringify(r); })()"
+ },
+ {
+  "eval": "teleport('city'); 'ok'"
+ },
+ {
+  "waitFor": "!S.air && Math.abs(S.v) < 0.05 && S.y > -50",
+  "timeout": 30000
+ },
+ {
+  "eval": "(() => { const h = S.h, fx = Math.sin(h), fz = Math.cos(h), rx = Math.cos(h), rz = -Math.sin(h), y = S.y; const spot = (f, prefer) => { for (const r of prefer) { const x = S.x + fx * f + rx * r, z = S.z + fz * f + rz * r; if (CITYNAV.reachable(x, z) && CITYNAV.clearAround(x, z, 1.6)) return [x, z, r]; } return [S.x + fx * f, S.z + fz * f, 0]; }; const put = (t, f, prefer, ry, o) => { const q = spot(f, prefer); const p = PROPS.make(t, o || {}); p.position.set(q[0], y, q[1]); p.rotation.y = h + (ry || 0); sc.add(p); p.name = 'W10_ST_' + t; return q; }; const side = [3.2, -3.2, 4.4, -4.4, 2.2, -2.2, 5.6, -5.6]; const q1 = put('car_sedan', 9, side, 0); put('car_hatch', 14, side, 0, {color: 0xe8c23a}); put('van', 20, side, 0); put('streetlight', 6, [6.2, -6.2, 7.5, -7.5], Math.PI / 2); put('bench', 12, [6.4, -6.4, 7.5], Math.PI / 2); put('bin', 13.5, [6.4, -6.4], 0); put('hydrant', 17, [6.3, -6.3], 0); put('traffic_light', 4, [5.8, -5.8], 0); put('sign_stop', 2, [6, -6], Math.PI / 2); put('tree_broadleaf', 24, [8.6, -8.6, 6], 0); put('cone', 5, [-1, 1], 0); put('cone', 6.2, [-1.3, 1.3], 0); window.__galCam = {p: [S.x - fx * 7 + rx * -.5, y + 2.4, S.z - fz * 7 + rz * -.5], t: [S.x + fx * 14, y + 0.8, S.z + fz * 14], fov: 55}; return 'placed car side ' + q1[2]; })()"
+ },
+ {
+  "wait": 900
+ },
+ {
+  "shot": "p9-city-street"
+ },
+ {
+  "eval": "(() => { const h = S.h, fx = Math.sin(h), fz = Math.cos(h); window.__galCam = {p: [S.x + fx * 1, S.y + 1.3, S.z + fz * 1], t: [S.x + fx * 10, S.y + .8, S.z + fz * 10], fov: 45}; return 1; })()"
+ },
+ {
+  "wait": 700
+ },
+ {
+  "shot": "p10-city-cars-close"
+ },
+ {
+  "stats": "gallery"
+ }
+]

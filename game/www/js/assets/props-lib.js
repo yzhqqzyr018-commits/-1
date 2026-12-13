@@ -1,18 +1,26 @@
 /* Procedural prop library — street furniture, vegetation, vehicles, skate features.
    OWNER: W10 Senior 3D Model Architect & Asset Quality Inspector.
-   Contract:
-     PROPS.make(type, opts?)            -> THREE.Object3D (origin at ground, +Z forward, metres)
-     PROPS.instance(type, list, opts?)  -> THREE.Object3D with InstancedMesh(es) for many copies;
-                                           list = [{x,y,z,ry,s}]
-     PROPS.types()                      -> array of implemented type names
-     PROPS.footprint(type)              -> {r} collision radius (m) or null
-   Types promised to W2 (World): streetlight, bench, bin, hydrant, bollard, planter, bus_stop,
-   traffic_light, sign_stop, sign_speed, billboard, barrier, cone, fence, rail_grind, box_grind,
-   kicker, quarter_pipe, funbox, tree_broadleaf, tree_pine, tree_palm, bush, rock, car_sedan,
+   Contract (all metres, origin on the ground, +Z = front of the prop):
+     PROPS.make(type, opts?)            -> THREE.Object3D. Default is a THREE.LOD (full detail <-> low detail, switched by camera
+                                           distance, opts.lodDist overrides). opts.lod = 0 (detail only) | 1 (low only) | 'auto' (default).
+                                           opts.tint = hex colour multiplied into tintable parts (foliage, car paint ...). Other opts per type
+                                           (e.g. streetlight {arms}, sign_speed {limit}, billboard {text}, rail_grind {length}, car_* {color}).
+     PROPS.instance(type, list, opts?)  -> THREE.Group of InstancedMeshes; list = [{x,y,z,ry,s,c}] (c = per-instance tint hex).
+                                           2-level LOD per instance (rebuilt ~4x/s from the camera position, allocation free),
+                                           opts.lodDist (default per type), opts.far (hide beyond, default none).
+     PROPS.collider(type,x,z,rot,groundY,scale) -> W1 collider {shape:'circle',x,z,r,top}|{shape:'box',x,z,hw,hd,rot,top} or null (non-solid)
+     PROPS.types()                      -> implemented type names (every promised type is implemented)
+     PROPS.footprint(type)              -> {r, shape:'circle'|'box', w, d, h, solid} collision data for W2, or null
+     PROPS.register(type, build, foot)  -> add/replace a type: build(b, opts, lod) fills a PROPS.kit Builder; foot = footprint.
+     PROPS.stats(type)                  -> {tris:[hi,lo], draws:[hi,lo], materials}
+   Types: streetlight, bench, bin, hydrant, bollard, planter, bus_stop, traffic_light, sign_stop, sign_speed, billboard, barrier, cone,
+   fence, rail_grind, box_grind, kicker, quarter_pipe, funbox, tree_broadleaf, tree_pine, tree_palm, bush, rock, car_sedan,
    car_hatch, van, bike_rack, picnic_table, flag, trash_bag, manhole.
-   Phase-0 stub: every type returns a labelled placeholder box so world layout can start immediately. */
+   Implementations live in js/props/{street,skate,nature,vehicles}.js and use PROPS.kit (Builder merges every part of a prop
+   into one mesh per material -> a prop costs 2-6 draw calls). Unknown types still return a labelled placeholder box. */
 window.PROPS = (function () {
-  const impl = Object.create(null);       // type -> function(opts) => Object3D   (W10 fills this)
+  const T = window.THREE;
+  const defs = Object.create(null), feet = Object.create(null), cache = Object.create(null);
   const SIZE = { streetlight: [.3, 6, .3], bench: [1.8, .9, .6], bin: [.6, 1, .6], hydrant: [.4, .8, .4], bollard: [.2, 1, .2],
     planter: [1.4, .8, 1.4], bus_stop: [4, 2.6, 1.6], traffic_light: [.4, 4.5, .4], sign_stop: [.8, 2.4, .1], sign_speed: [.8, 2.4, .1],
     billboard: [6, 5, .4], barrier: [2, 1, .5], cone: [.4, .7, .4], fence: [3, 1.2, .1], rail_grind: [6, .6, .2], box_grind: [4, .5, 1],
@@ -25,15 +33,235 @@ window.PROPS = (function () {
     const m = new T.Mesh(new T.BoxGeometry(s[0], s[1], s[2]), ph); m.position.y = s[1] / 2;
     const g = new T.Group(); g.add(m); g.name = 'PROP_PLACEHOLDER_' + type; g.userData.placeholder = true; return g;
   }
+
+  /* ---------------- materials (shared; MATS-backed when W9's library exists) ---------------- */
+  const matCache = Object.create(null);
+  /* spec: [mats name|null, colour, roughness, metalness, extra params] */
+  const SPEC = {
+    steel: ['steel', 0xaab0b8, .32, .9], alu: ['aluminium', 0xc8ccd0, .35, .9], chrome: ['chrome', 0xe8e8e8, .12, 1],
+    iron: [null, 0x2b2f36, .55, .75], paintblue: ['metal_painted', 0x2f5f8f, .5, .45], paintgreen: [null, 0x2f6b46, .5, .4],
+    paintred: [null, 0xb3261e, .42, .35], paintyel: [null, 0xe8b923, .5, .2], paintgrey: [null, 0x5b6470, .5, .45],
+    concrete: ['concrete', 0x9a9a96, .92, 0], skcon: ['skatepark_concrete', 0xa8a8a4, .88, 0], sidewalk: ['sidewalk', 0xb4b0a6, .92, 0],
+    wood: ['wood_planks', 0xb58a55, .85, 0], woodDark: [null, 0x6e4a2c, .9, 0], ply: [null, 0xc8a46c, .8, 0],
+    rubber: ['rubber', 0x111113, .95, 0], plastic: ['plastic_black', 0x1b1d22, .5, 0], white: ['plastic_white', 0xeeeeee, .5, 0],
+    glass: ['glass', 0x9fc3d8, .05, .1], glassDark: [null, 0x0f1822, .06, .55],
+    lamp: ['emissive_warm', 0xfff2d0, .5, 0], soil: ['dirt', 0x4d3b2a, 1, 0], bark: [null, 0x5a4030, 1, 0], barkLt: [null, 0x8a6a4a, 1, 0],
+    rock: [null, 0x8b8a84, .95, 0, { vc: 1, flat: 1 }], leaf: [null, 0xffffff, .92, 0, { vc: 1, side: 2 }],
+    leafCard: [null, 0xffffff, .9, 0, { vc: 1, side: 2 }], bag: [null, 0x141416, .35, 0, { flat: 1 }],
+    orange: [null, 0xff6a00, .55, 0], red: [null, 0xc4231a, .5, .05], bandW: [null, 0xf2f2ee, .4, 0, { emissive: 0x303030 }],
+    rubberGrip: [null, 0x1a1a1d, .9, 0], tyre: [null, 0x151517, .85, 0], chromeCar: [null, 0xdcdfe3, .15, 1],
+    lampR: [null, 0xff2a1a, .4, 0, { emissive: 0xff1c0c, ei: 1.2 }], lampY: [null, 0xffb400, .4, 0, { emissive: 0xffa000, ei: 1.1 }],
+    lampG: [null, 0x20e070, .4, 0, { emissive: 0x10c060, ei: 1.1 }], headlamp: [null, 0xfff6e0, .3, 0, { emissive: 0xfff0c0, ei: 1.3 }],
+    plate: [null, 0xf1efe4, .5, 0], interior: [null, 0x24262b, .8, 0]
+  };
+  function mat(key) {
+    if (matCache[key]) return matCache[key];
+    if (key.charAt(0) === '#') { // paint colour: '#rrggbb'
+      const m = new T.MeshStandardMaterial({ color: parseInt(key.slice(1), 16), roughness: .32, metalness: .45 }); m.name = 'PROPS.paint' + key;
+      return (matCache[key] = m);
+    }
+    const s = SPEC[key] || [null, 0xff00ff, .5, 0];
+    const x = s[4] || {};
+    let m = null;
+    if (s[0] && window.MATS && !x.vc) { try { m = window.MATS.get(s[0]); } catch (e) { m = null; } }
+    if (!m) {
+      m = new T.MeshStandardMaterial({ color: s[1], roughness: s[2], metalness: s[3] });
+      if (x.vc) m.vertexColors = true;
+      if (x.flat) m.flatShading = true;
+      if (x.side === 2) m.side = T.DoubleSide;
+      if (x.emissive != null) { m.emissive.setHex(x.emissive); m.emissiveIntensity = x.ei == null ? 1 : x.ei; }
+      if (x.transparent) { m.transparent = true; m.opacity = x.opacity; m.depthWrite = false; }
+      m.name = 'PROPS.' + key;
+    }
+    return (matCache[key] = m);
+  }
+  function setMat(key, m) { matCache[key] = m; }
+
+  /* ---------------- geometry helpers ---------------- */
+  const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(), _p = new T.Vector3(), _s = new T.Vector3(1, 1, 1);
+  /* matrix from position, euler rotation (rx, ry, rz) and scale */
+  function at(x, y, z, rx, ry, rz, sx, sy, sz) {
+    _e.set(rx || 0, ry || 0, rz || 0, 'YXZ'); _q.setFromEuler(_e); _p.set(x || 0, y || 0, z || 0); _s.set(sx == null ? 1 : sx, sy == null ? (sx == null ? 1 : sx) : sy, sz == null ? (sx == null ? 1 : sx) : sz);
+    return new T.Matrix4().compose(_p, _q, _s);
+  }
+  function lathe(pts, seg) { return new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), seg || 12); }
+  function tube(points, r, segs, radial, closed) { return new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p => new T.Vector3(p[0], p[1], p[2])), !!closed), segs || 16, r, radial || 6, !!closed); }
+  /* extrude a 2D profile ([[x,y],...] in the X/Y plane) along +Z, centred on z = 0 */
+  function extrude(profile, depth, bevel) {
+    const s = new T.Shape(); profile.forEach((p, i) => i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1]));
+    const o = { depth, bevelEnabled: !!bevel }; if (bevel) { o.bevelThickness = bevel; o.bevelSize = bevel; o.bevelSegments = 1; o.bevelOffset = -bevel; }
+    const g = new T.ExtrudeGeometry(s, o); g.translate(0, 0, -depth / 2); return g;
+  }
+  const rotY = (g, a) => g.rotateY(a);
+
+  /* ---------------- Builder: merges parts per material ---------------- */
+  function Builder() { this.parts = Object.create(null); this.tris = 0; }
+  const _v = new T.Vector3(), _n = new T.Vector3(), _nm = new T.Matrix3(), _c = new T.Color();
+  Builder.prototype.add = function (geom, key, m, tint) {
+    const g = geom.index ? geom.toNonIndexed() : geom;
+    if (!g.attributes.normal) g.computeVertexNormals();
+    const P = this.parts[key] || (this.parts[key] = { pos: [], nor: [], uv: [], col: [] });
+    const pa = g.attributes.position, na = g.attributes.normal, ua = g.attributes.uv, n = pa.count;
+    _nm.getNormalMatrix(m || _m.identity());
+    let tr = 1, tg = 1, tb = 1; if (tint != null) { _c.setHex(tint); tr = _c.r; tg = _c.g; tb = _c.b; }
+    for (let i = 0; i < n; i++) {
+      _v.fromBufferAttribute(pa, i); if (m) _v.applyMatrix4(m); P.pos.push(_v.x, _v.y, _v.z);
+      _n.fromBufferAttribute(na, i); if (m) _n.applyMatrix3(_nm).normalize(); P.nor.push(_n.x, _n.y, _n.z);
+      if (ua) P.uv.push(ua.getX(i), ua.getY(i)); else P.uv.push(0, 0);
+      P.col.push(tr, tg, tb);
+    }
+    this.tris += n / 3;
+    return this;
+  };
+  /* primitives (centre based); m position (x,y,z) + euler (rx,ry,rz) */
+  Builder.prototype.box = function (key, w, h, d, x, y, z, rx, ry, rz, tint) { return this.add(new T.BoxGeometry(w, h, d), key, at(x, y, z, rx, ry, rz), tint); };
+  Builder.prototype.cyl = function (key, rt, rb, h, seg, x, y, z, rx, ry, rz, tint) { return this.add(new T.CylinderGeometry(rt, rb, h, seg || 10), key, at(x, y, z, rx, ry, rz), tint); };
+  Builder.prototype.sph = function (key, r, ws, hs, x, y, z, sx, sy, sz, tint) { return this.add(new T.SphereGeometry(r, ws || 10, hs || 8), key, at(x, y, z, 0, 0, 0, sx, sy, sz), tint); };
+  Builder.prototype.lathe = function (key, pts, seg, x, y, z, tint) { return this.add(lathe(pts, seg), key, at(x, y, z), tint); };
+  Builder.prototype.tube = function (key, points, r, segs, radial, m, tint) { return this.add(tube(points, r, segs, radial), key, m || null, tint); };
+  Builder.prototype.quad = function (key, w, h, x, y, z, rx, ry, rz, tint) { return this.add(new T.PlaneGeometry(w, h), key, at(x, y, z, rx, ry, rz), tint); };
+  Builder.prototype.build = function (name) {
+    const g = new T.Group(); g.name = name;
+    for (const key in this.parts) {
+      const P = this.parts[key], geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.BufferAttribute(new Float32Array(P.pos), 3));
+      geo.setAttribute('normal', new T.BufferAttribute(new Float32Array(P.nor), 3));
+      geo.setAttribute('uv', new T.BufferAttribute(new Float32Array(P.uv), 2));
+      geo.setAttribute('color', new T.BufferAttribute(new Float32Array(P.col), 3));
+      geo.computeBoundingSphere(); geo.computeBoundingBox();
+      let material = mat(key);
+      /* tinted parts (instance/colour variants) need vertex colours: use a vc clone of the shared material */
+      if (this.useVC && this.useVC[key]) material = vcMat(key);
+      const me = new T.Mesh(geo, material); me.name = name + ':' + key; me.castShadow = !this.noShadow; me.receiveShadow = true; g.add(me);
+    }
+    g.userData.tris = this.tris;
+    return g;
+  };
+  const vcCache = Object.create(null);
+  function vcMat(key) { if (vcCache[key]) return vcCache[key]; const m = mat(key).clone(); m.vertexColors = true; m.name = 'PROPS.' + key + '.vc'; return (vcCache[key] = m); }
+  Builder.prototype.vc = function (key) { (this.useVC || (this.useVC = {}))[key] = 1; return this; };
+
+  /* ---------------- canvas textures (cached) ---------------- */
+  const texCache = Object.create(null);
+  function canvasTex(key, w, h, draw, opts) {
+    if (texCache[key]) return texCache[key];
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); draw(x, w, h);
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4;
+    if (opts && opts.repeat) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(opts.repeat[0], opts.repeat[1]); }
+    return (texCache[key] = t);
+  }
+
+  /* ---------------- build / cache / LOD ---------------- */
+  const keyOf = (type, o, lod) => { const c = Object.assign({}, o); delete c.lod; delete c.lodDist; delete c.far; return type + '|' + lod + '|' + JSON.stringify(c); };
+  function built(type, o, lod) {
+    const k = keyOf(type, o, lod);
+    if (cache[k]) return cache[k];
+    const b = new Builder(), def = defs[type];
+    def(b, o || {}, lod);
+    const g = b.build('PROP_' + type + (lod ? '_lo' : ''));
+    g.userData.lod = lod;
+    if (b.extra) Object.assign(g.userData, b.extra);
+    return (cache[k] = g);
+  }
+  const sharedCopy = (src) => {
+    const g = new T.Group(); g.name = src.name;
+    for (const c of src.children) { const m = new T.Mesh(c.geometry, c.material); m.name = c.name; m.castShadow = c.castShadow; m.receiveShadow = c.receiveShadow; g.add(m); }
+    g.userData = Object.assign({}, src.userData); return g;
+  };
+  const lodDistance = (type) => { const s = SIZE[type] || [1, 1, 1]; return Math.max(18, Math.min(70, Math.max(s[0], s[1], s[2]) * 9)); };
+
+  function make(type, o) {
+    o = o || {};
+    if (!defs[type]) return placeholder(type);
+    const lodSel = o.lod == null ? 'auto' : o.lod;
+    const tint = o.tint;
+    const wrap = (g) => { if (tint != null) applyTint(g, tint); return g; };
+    if (lodSel === 0 || lodSel === 1) { const r = wrap(sharedCopy(built(type, o, lodSel))); r.name = 'PROP_' + type; r.userData.type = type; return r; }
+    const lod = new T.LOD(); lod.name = 'PROP_' + type; lod.userData.type = type;
+    const hi = wrap(sharedCopy(built(type, o, 0))), lo = wrap(sharedCopy(built(type, o, 1)));
+    lo.children.forEach(m => { m.castShadow = false; });
+    lod.addLevel(hi, 0); lod.addLevel(lo, o.lodDist || lodDistance(type));
+    lod.userData.tris = [built(type, o, 0).userData.tris, built(type, o, 1).userData.tris];
+    return lod;
+  }
+  /* tint: multiplies the vertex colours of tintable parts through a per-prop clone of the vc material */
+  function applyTint(g, hex) {
+    g.children.forEach(m => {
+      if (m.material && m.material.vertexColors) { if (!m.userData.tinted) { m.material = m.material.clone(); m.userData.tinted = 1; } m.material.color.setHex(hex); }
+    });
+  }
+
+  /* ---------------- instancing with per-instance LOD ---------------- */
+  const live = []; let frame = 0, hooked = false;
+  function instance(type, list, o) {
+    o = o || {};
+    const g = new T.Group(); g.name = 'PROPS_' + type;
+    if (!defs[type]) { for (const p of list) { const q = placeholder(type); q.position.set(p.x, p.y || 0, p.z); g.add(q); } return g; }
+    const N = list.length, hiG = built(type, o, 0), loG = built(type, o, 1);
+    const store = new Float32Array(N * 16), cols = new Float32Array(N * 3), pos2 = new Float32Array(N * 2);
+    const dummy = new T.Object3D(), tc = new T.Color();
+    list.forEach((p, i) => { dummy.position.set(p.x, p.y || 0, p.z); dummy.rotation.set(0, p.ry || 0, 0); dummy.scale.setScalar(p.s || 1); dummy.updateMatrix(); dummy.matrix.toArray(store, i * 16);
+      tc.setHex(p.c != null ? p.c : (o.tint != null ? o.tint : 0xffffff)); cols[i * 3] = tc.r; cols[i * 3 + 1] = tc.g; cols[i * 3 + 2] = tc.b; pos2[i * 2] = p.x; pos2[i * 2 + 1] = p.z; });
+    const mk = (src, lod) => src.children.map(c => {
+      const mt = c.material; const im = new T.InstancedMesh(c.geometry, mt, Math.max(1, N)); im.count = 0; im.frustumCulled = false; im.name = 'PROPS_' + type + (lod ? '_lo' : '') + ':' + c.name;
+      im.castShadow = !lod; im.receiveShadow = true; im.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      if (mt.vertexColors) { im.setColorAt(0, tc.setHex(0xffffff)); im.instanceColor.setUsage(T.DynamicDrawUsage); } g.add(im); return im;
+    });
+    const hi = mk(hiG, 0), lo = mk(loG, 1);
+    const dist = o.lodDist || lodDistance(type), far = o.far || 1e9, d2 = dist * dist, f2 = far * far;
+    const api = { type, count: N, hiCount: 0, loCount: 0 };
+    const upd = (cx, cz) => {
+      let nh = 0, nl = 0;
+      for (let i = 0; i < N; i++) {
+        const dx = pos2[i * 2] - cx, dz = pos2[i * 2 + 1] - cz, dd = dx * dx + dz * dz;
+        if (dd > f2) continue;
+        const near = dd < d2, set = near ? hi : lo, k = near ? nh++ : nl++, so = i * 16;
+        for (let j = 0; j < set.length; j++) {
+          const a = set[j].instanceMatrix.array, ko = k * 16; for (let q = 0; q < 16; q++) a[ko + q] = store[so + q];
+          if (set[j].instanceColor) { const ca = set[j].instanceColor.array; ca[k * 3] = cols[i * 3]; ca[k * 3 + 1] = cols[i * 3 + 1]; ca[k * 3 + 2] = cols[i * 3 + 2]; }
+        }
+      }
+      for (const im of hi) { im.count = nh; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+      for (const im of lo) { im.count = nl; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+      api.hiCount = nh; api.loCount = nl;
+    };
+    api.update = upd; g.userData.instances = api; g.userData.tris = [hiG.userData.tris, loG.userData.tris];
+    const c0 = window.cam;
+    upd(c0 ? c0.position.x : (list[0] ? list[0].x : 0), c0 ? c0.position.z : (list[0] ? list[0].z : 0));
+    live.push({ g, upd });
+    if (!hooked && window.GAME && GAME.hook) { hooked = true; GAME.hook('frame', tick, 61); }
+    return g;
+  }
+  function tick() {
+    if ((++frame & 7) !== 0 || !live.length) return;
+    const c = window.cam; if (!c) return;
+    for (let i = 0; i < live.length; i++) live[i].upd(c.position.x, c.position.z);
+  }
+
+  function footprint(type) {
+    const f = feet[type]; if (f) return Object.assign({}, f);
+    const s = SIZE[type]; return s ? { r: Math.max(s[0], s[2]) / 2, shape: 'box', w: s[0], d: s[2], h: s[1], solid: true } : null;
+  }
+  /* W1/W2 collider format (world space): {shape:'circle',x,z,r,top} | {shape:'box',x,z,hw,hd,rot,top}; top = absolute world Y.
+     rot = prop yaw (rad, as set on object.rotation.y); non-solid types (manhole, trash_bag, bush) return null. */
+  function collider(type, x, z, rot, groundY, scale) {
+    const f = footprint(type); if (!f || !f.solid) return null; const k = scale || 1, top = (groundY || 0) + f.h * k;
+    return f.shape === 'circle' ? { shape: 'circle', x, z, r: f.r * k, top } : { shape: 'box', x, z, hw: f.w * k / 2, hd: f.d * k / 2, rot: rot || 0, top };
+  }
+  function register(type, build, foot) {
+    defs[type] = build; if (foot) { const f = Object.assign({ shape: 'box', solid: true }, foot); if (f.r == null) f.r = f.shape === 'circle' ? (f.w || 0) / 2 : Math.hypot(f.w || 0, f.d || 0) / 2; feet[type] = f; }
+    Object.keys(cache).forEach(k => { if (k.indexOf(type + '|') === 0) delete cache[k]; });
+  }
+  function stats(type, o) {
+    if (!defs[type]) return null;
+    const h = built(type, o || {}, 0), l = built(type, o || {}, 1);
+    const ms = new Set(); h.children.forEach(m => ms.add(m.material.uuid));
+    return { tris: [h.userData.tris, l.userData.tris], draws: [h.children.length, l.children.length], materials: ms.size };
+  }
   return {
-    register(type, fn) { impl[type] = fn; },
-    make(type, opts = {}) { return impl[type] ? impl[type](opts) : placeholder(type); },
-    instance(type, list, opts = {}) {
-      const g = new T.Group(); g.name = 'PROPS_' + type;
-      for (const p of list) { const o = this.make(type, opts); o.position.set(p.x, p.y || 0, p.z); o.rotation.y = p.ry || 0; if (p.s) o.scale.setScalar(p.s); g.add(o); }
-      return g;
-    },
-    types() { return Object.keys(impl); },
-    footprint(type) { const s = SIZE[type]; return s ? { r: Math.max(s[0], s[2]) / 2 } : null; }
+    register, make, instance, footprint, collider, stats, SIZE,
+    types() { return Object.keys(defs); },
+    kit: { T, Builder, mat, setMat, at, lathe, tube, extrude, canvasTex, rotY, built },
+    update() { const c = window.cam; if (c) live.forEach(e => e.upd(c.position.x, c.position.z)); }
   };
 })();
