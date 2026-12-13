@@ -1,0 +1,378 @@
+[
+{
+"waitFor": "window.cityReady && window.parkReady && window.RIDER && RIDER.ready",
+"timeout": 180000,
+"required": true
+},
+{
+"click": "#go"
+},
+{
+"wait": 800
+},
+{
+"eval": "teleport('park')"
+},
+{
+"waitFor": "ANIM.rig.ready && ANIM.scooter.ready",
+"timeout": 30000
+},
+{
+"eval": "ANIM.qaCam={yaw:Math.PI/2*0.85,dist:3.2,h:1.2,look:.8};1"
+},
+{
+"eval": "ANIM.qaTrick={id:'spin',t:0.3,p:0.3,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['spin']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t00spin0"
+},
+{
+"eval": "ANIM.qaTrick={id:'spin',t:0.62,p:0.62,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['spin']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t00spin1"
+},
+{
+"eval": "ANIM.qaTrick=null;1"
+},
+{
+"waitFor": "ANIM.trickW['spin']<0.1",
+"timeout": 20000
+},
+{
+"eval": "ANIM.qaTrick={id:'backflip',t:0.3,p:0.3,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['backflip']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t01backflip0"
+},
+{
+"eval": "ANIM.qaTrick={id:'backflip',t:0.62,p:0.62,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['backflip']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t01backflip1"
+},
+{
+"eval": "ANIM.qaTrick=null;1"
+},
+{
+"waitFor": "ANIM.trickW['backflip']<0.1",
+"timeout": 20000
+},
+{
+"eval": "ANIM.qaTrick={id:'frontflip',t:0.3,p:0.3,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['frontflip']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t02frontflip0"
+},
+{
+"eval": "ANIM.qaTrick={id:'frontflip',t:0.62,p:0.62,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['frontflip']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t02frontflip1"
+},
+{
+"eval": "ANIM.qaTrick=null;1"
+},
+{
+"waitFor": "ANIM.trickW['frontflip']<0.1",
+"timeout": 20000
+},
+{
+"eval": "ANIM.qaTrick={id:'tailwhip',t:0.3,p:0.3,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['tailwhip']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t03tailwhip0"
+},
+{
+"eval": "ANIM.qaTrick={id:'tailwhip',t:0.62,p:0.62,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['tailwhip']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t03tailwhip1"
+},
+{
+"eval": "ANIM.qaTrick=null;1"
+},
+{
+"waitFor": "ANIM.trickW['tailwhip']<0.1",
+"timeout": 20000
+},
+{
+"eval": "ANIM.qaTrick={id:'barspin',t:0.3,p:0.3,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['barspin']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t04barspin0"
+},
+{
+"eval": "ANIM.qaTrick={id:'barspin',t:0.62,p:0.62,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['barspin']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t04barspin1"
+},
+{
+"eval": "ANIM.qaTrick=null;1"
+},
+{
+"waitFor": "ANIM.trickW['barspin']<0.1",
+"timeout": 20000
+},
+{
+"eval": "ANIM.qaTrick={id:'superman',t:0.3,p:0.3,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['superman']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t05superman0"
+},
+{
+"eval": "ANIM.qaTrick={id:'superman',t:0.62,p:0.62,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['superman']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t05superman1"
+},
+{
+"eval": "ANIM.qaTrick=null;1"
+},
+{
+"waitFor": "ANIM.trickW['superman']<0.1",
+"timeout": 20000
+},
+{
+"eval": "ANIM.qaTrick={id:'nohander',t:0.3,p:0.3,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['nohander']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t06nohander0"
+},
+{
+"eval": "ANIM.qaTrick={id:'nohander',t:0.62,p:0.62,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['nohander']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t06nohander1"
+},
+{
+"eval": "ANIM.qaTrick=null;1"
+},
+{
+"waitFor": "ANIM.trickW['nohander']<0.1",
+"timeout": 20000
+},
+{
+"eval": "ANIM.qaTrick={id:'onehander',t:0.3,p:0.3,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['onehander']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t07onehander0"
+},
+{
+"eval": "ANIM.qaTrick={id:'onehander',t:0.62,p:0.62,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['onehander']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t07onehander1"
+},
+{
+"eval": "ANIM.qaTrick=null;1"
+},
+{
+"waitFor": "ANIM.trickW['onehander']<0.1",
+"timeout": 20000
+},
+{
+"eval": "ANIM.qaTrick={id:'wheelie',t:0.3,p:0.3,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['wheelie']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t08wheelie0"
+},
+{
+"eval": "ANIM.qaTrick={id:'wheelie',t:0.62,p:0.62,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['wheelie']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t08wheelie1"
+},
+{
+"eval": "ANIM.qaTrick=null;1"
+},
+{
+"waitFor": "ANIM.trickW['wheelie']<0.1",
+"timeout": 20000
+},
+{
+"eval": "ANIM.qaTrick={id:'manual',t:0.3,p:0.3,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['manual']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t09manual0"
+},
+{
+"eval": "ANIM.qaTrick={id:'manual',t:0.62,p:0.62,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['manual']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t09manual1"
+},
+{
+"eval": "ANIM.qaTrick=null;1"
+},
+{
+"waitFor": "ANIM.trickW['manual']<0.1",
+"timeout": 20000
+},
+{
+"eval": "ANIM.qaTrick={id:'nosemanual',t:0.3,p:0.3,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['nosemanual']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t10nosemanual0"
+},
+{
+"eval": "ANIM.qaTrick={id:'nosemanual',t:0.62,p:0.62,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['nosemanual']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t10nosemanual1"
+},
+{
+"eval": "ANIM.qaTrick=null;1"
+},
+{
+"waitFor": "ANIM.trickW['nosemanual']<0.1",
+"timeout": 20000
+},
+{
+"eval": "ANIM.qaTrick={id:'grind',t:0.3,p:0.3,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['grind']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t11grind0"
+},
+{
+"eval": "ANIM.qaTrick={id:'grind',t:0.62,p:0.62,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['grind']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t11grind1"
+},
+{
+"eval": "ANIM.qaTrick=null;1"
+},
+{
+"waitFor": "ANIM.trickW['grind']<0.1",
+"timeout": 20000
+},
+{
+"eval": "ANIM.qaTrick={id:'boardslide',t:0.3,p:0.3,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['boardslide']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t12boardslide0"
+},
+{
+"eval": "ANIM.qaTrick={id:'boardslide',t:0.62,p:0.62,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['boardslide']>0.93",
+"timeout": 20000
+},
+{
+"shot": "t12boardslide1"
+},
+{
+"eval": "ANIM.qaTrick=null;1"
+},
+{
+"waitFor": "ANIM.trickW['boardslide']<0.1",
+"timeout": 20000
+},
+{
+"assert": "Object.values(ANIM.trickW).every(v=>v<.2)",
+"msg": "tricks fade out"
+}
+]
