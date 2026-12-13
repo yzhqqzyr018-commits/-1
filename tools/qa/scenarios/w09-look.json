@@ -1,0 +1,22 @@
+[
+  {"waitFor": "window.cityReady&&window.parkReady", "timeout": 180000, "required": true},
+  {"wait": 800},
+  {"click": "#go"},
+  {"wait": 1200},
+  {"eval": "window.__w9=(x,z,h,yaw,pit)=>{teleport('park');S.x=x;S.z=z;S.h=h;S.y=H(x,z);S.lx=x;S.lz=z;S.v=0;cameraYaw=yaw||0;cameraPitch=pit||0;for(let i=0;i<40;i++)cam.position.set(S.x-Math.sin(S.h+cameraYaw)*7,S.y+3.4,S.z-Math.cos(S.h+cameraYaw)*7);return 'ok'}"},
+  {"eval": "teleport('park')"},
+  {"wait": 3500},
+  {"eval": "typeof LOOKDEV!=='undefined'?JSON.stringify({a:LOOKDEV.applied,p:LOOKDEV.park,c:LOOKDEV.city,env:!!sc.environment}):'nolookdev'"},
+  {"shot": "park-a"},
+  {"eval": "S.x=20;S.z=-6;S.h=1.6;S.y=H(S.x,S.z);S.lx=S.x;S.lz=S.z;S.v=0;cameraYaw=0.5;cameraPitch=0.1"},
+  {"wait": 3500},
+  {"shot": "park-b"},
+  {"stats": "park"},
+  {"eval": "teleport('city')"},
+  {"wait": 3500},
+  {"shot": "city-a"},
+  {"stats": "city"},
+  {"eval": "cameraYaw=2.4;cameraPitch=0.25"},
+  {"wait": 2500},
+  {"shot": "city-b"}
+]
