@@ -87,8 +87,7 @@ def main():
         ok = [p for c, p in files if (p == 'game/www/index.html' and (wid == 'W05' or not index_ok(wid, wt))) or (p != 'game/www/index.html' and owned(wid, p))]
         if ok:
             subprocess.run(['git', '-C', wt, 'add', '-A', '--'] + ok, check=True)
-            subprocess.run(['git', '-C', wt, '-c', 'user.name=E-Scooter Park Studio', '-c', 'user.email=studio@escooterpark.local',
-                            'commit', '-q', '-m', msg + TRAILER], check=True)
+            subprocess.run(['git', '-C', wt, 'commit', '-q', '-m', msg + TRAILER], check=True)  # identity from repo config
             print('committed %d owned files on %s' % (len(ok), git(wt, 'rev-parse', '--abbrev-ref', 'HEAD').strip()))
 
 
