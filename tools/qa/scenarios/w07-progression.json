@@ -116,7 +116,8 @@
   "hold": {
    "t": 1
   },
-  "ms": 3000
+  "ms": 40000,
+  "until": "PROG.stats.distance > 6 && PROG.stats.topSpeed > 6"
  },
  {
   "assert": "PROG.stats.distance > 5 && PROG.stats.topSpeed > 5",

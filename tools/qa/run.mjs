@@ -15,6 +15,8 @@
  *   {"click": "#go"}                       DOM click (selector)
  *   {"tap": "#go"}                         pointerdown+pointerup on element (touch buttons)
  *   {"hold": {"t":1,"r":1}, "ms": 2000}    hold game keys (sets k.* through keyboard events)
+ *   {"hold": {"t":1}, "until": "S.v > 5", "ms": 30000}   hold until the condition is true (max ms) — use this
+ *                                          instead of fixed times: the game runs slower than wall time under load
  *   {"press": "Space", "ms": 120}          press a keyboard key
  *   {"eval": "teleport('city')"}           run JS in page (return value is logged)
  *   {"assert": "S.cash > 0", "msg": "..."} run JS; falsy -> recorded as a step error (report.asserts)
@@ -134,7 +136,9 @@ for (const st of steps) {
     if (st.hold) {
       const keys = Object.keys(st.hold).filter(k => st.hold[k]).map(k => KEYMAP[k] || k);
       for (const k of keys) await page.keyboard.down(k);
-      await page.waitForTimeout(st.ms || 1000);
+      if (st.until) { /* hold until a JS condition is true (software GL runs the game slower than wall time), at most ms */
+        const t0 = Date.now(); while (Date.now() - t0 < (st.ms || 30000)) { if (await page.evaluate(st.until)) break; await page.waitForTimeout(100); }
+      } else await page.waitForTimeout(st.ms || 1000);
       for (const k of keys) await page.keyboard.up(k);
     }
     if (st.press) await page.keyboard.press(st.press, { delay: st.ms || 80 });
