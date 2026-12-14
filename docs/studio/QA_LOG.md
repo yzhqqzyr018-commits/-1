@@ -58,3 +58,25 @@ Good: quality tiers, dynamic resolution, texel-snapped shadows, no work while hi
 Returned because: (1) the sky became a pale grey overcast — a visual regression against v2.9's blue sky; (2) in the
 city a lamp arm covers a third of the screen and the camera is cramped under decks; (3) `sc.environment` was disabled
 on software GL to pass a timing test — QA must render what phones render (the test itself was fixed instead).
+
+## 2026-12-14 · Reference round (owner's stunt-scooter video) — merges so far
+
+Target: `docs/studio/REFERENCE_STYLE.md` (orange wood transitions, red rails/ledges, grey plaza, blue sky, mountains,
+close chase camera, Street-outfit rider, stunt scooter, grind sparks, trap beat).
+
+* **W4** merged (038dd68): baked blue sky dome + env, close chase cam (slope pitch, spin whip, surface clamp),
+  thin-occluder hiding, tight texel-snapped shadows, vignette / speed streaks / saturation. w04-render 6/6.
+* **W10-R2** merged (7e1b1a7): 20-type ramp/event kit + `PROPS.physics` analytic surfaces. heightAt vs mesh <= 5.5 mm.
+* **W1-R2** merged (fa13ab6): vert transitions, lip airs with auto-revert, fakie, drop-ins, pump, stalls, chained/kinked
+  rails with contact point. Director integration test on the real kit: qp/halfpipe/spine airs land perfect, never on
+  the deck; flat-rail jump-on grinds in 4/4 variants.
+* **W6** merged (05b4a56): scoring/multiplier, 18 missions EN+HE, race gates/ghost/medals, grounded coins. 40/40.
+* **W9-R2** merged (35228af): 14 named material recipes (metric UVs matching the kit), calibrated light (sun 1.7, hemi .5,
+  exposure 1.0; the old 3.4 sun washed recipes to white), Classic Park re-dress, GAP_REPORT A–F.
+  QA at 35228af: smoke 0 errors dev+APK · contracts 19/19 dev+APK · playtest 10/10 · w04-render 6/6 · w01-vert 15/15 ·
+  w09-look2 10 shots 0 errors. Budgets: park 128–148 calls / 265k tris OK; **city 207 (APK) – 221 (dev) calls and 471k
+  tris are over the 200 / 450k budget** → handed to W2's P0 list and the integration pass.
+* **W3-R2** merged (140f1ae): Street outfit default (white/charcoal raglan hoodie, khaki pants, white sneakers, cap),
+  fitted helmet option (the orange "mushroom" is gone), ESP Pro Stunt scooter (deck pivot on the headtube axis),
+  one-draw-call skinned pedestrians. The white "ribbon" in city shots is the race start-gate ring (→ W6-R2).
+* **Director glue**: `pro` in the catalog (3500, level 8); diag buy+equip 4/4, rider in Street outfit verified on screen.
