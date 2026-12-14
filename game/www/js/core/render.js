@@ -218,24 +218,32 @@ cubeRT.texture.encoding = T.sRGBEncoding;     // stored values are display value
     vigEl.style.display = t.vignette ? 'block' : 'none';
     vigEl.style.background = 'radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 58%,rgba(8,12,24,' + t.vignette + ') 100%)';
     lineEl.style.display = t.lines ? 'block' : 'none'; lineOp = -1;
-    if (gradeL) applyGrade(gradeL);
+    applyGrade(GAME.look);
   }
-  /* colour grade (look.saturation / contrast / warmth): CSS filter on the canvas (medium+high), warm-highlight / cool-shadow
-     overlays on high only. Approximates the post formulas in docs/art/LOOK.md without a full-screen shader pass. */
-  let warmEl = null, coolEl = null, gradeL = null;
+  /* colour grade: zero extra passes. The grade is compiled INTO three's ACES tone mapping (ShaderChunk.tonemapping_pars_fragment):
+     after the curve  contrast -> saturation -> warmth split-tone -> shadowTint  (docs/art/LOOK.md). Constants are baked from GAME.look;
+     a change (rare) bumps the program cache key and recompiles materials once. low tier = plain ACES. */
+  const CHUNK0 = T.ShaderChunk.tonemapping_pars_fragment; let gradeKey = '';
+  T.Material.prototype.customProgramCacheKey = function () { return gradeKey; };
+  const f3 = n => (+n).toFixed(4);
   function applyGrade(L) {
-    gradeL = L; if (!vigEl) return;
     const t = R.tier, sat = L.saturation == null ? 1 : L.saturation, con = L.contrast == null ? 1 : L.contrast, wm = L.warmth == null ? 0 : L.warmth;
-    rn.domElement.style.filter = t.grade && (sat !== 1 || con !== 1) ? 'saturate(' + sat + ') contrast(' + con + ')' : '';
-    if (!warmEl) {
-      warmEl = document.createElement('div'); coolEl = document.createElement('div');
-      warmEl.style.cssText = 'position:fixed;inset:0;pointer-events:none;mix-blend-mode:soft-light;display:none';
-      coolEl.style.cssText = 'position:fixed;inset:0;pointer-events:none;mix-blend-mode:multiply;display:none';
-      rn.domElement.after(warmEl); warmEl.after(coolEl);
+    const st = L.shadowTint != null ? new T.Color(L.shadowTint) : null;
+    let key = '';
+    if (t.grade && (sat !== 1 || con !== 1 || wm !== 0 || st)) key = [f3(sat), f3(con), f3(wm), st ? st.getHex() : 0].join('|');
+    if (key === gradeKey) return;
+    gradeKey = key;
+    if (!key) T.ShaderChunk.tonemapping_pars_fragment = CHUNK0;
+    else {
+      let g = '\tfloat l0 = dot(color, vec3(.2126,.7152,.0722));\n\tcolor = (color - .5) * ' + f3(con) + ' + .5;\n\tfloat l = dot(color, vec3(.2126,.7152,.0722));\n\tcolor = mix(vec3(l), color, ' + f3(sat) + ');\n' +
+        '\tl = clamp(l, 0., 1.);\n\tcolor += ' + f3(wm) + ' * vec3(.045,.012,-.045) * l * l + ' + f3(wm) + ' * vec3(-.02,0.,.035) * (1.-l) * (1.-l);\n';
+      if (st) { const m = Math.max(st.r, st.g, st.b) || 1; g += '\tcolor *= mix(vec3(1.), vec3(' + f3(st.r / m) + ',' + f3(st.g / m) + ',' + f3(st.b / m) + '), .3 * (1.-l) * (1.-l));\n'; }
+      g += '\treturn saturate(color);\n}\nvec3 CustomToneMapping';
+      T.ShaderChunk.tonemapping_pars_fragment = CHUNK0.replace('vec3 ACESFilmicToneMapping( vec3 color ) {', 'vec3 ACESFilmicToneMapping_( vec3 color ) {')
+        .replace('\treturn saturate( color );\n}\nvec3 CustomToneMapping', '\treturn saturate( color );\n}\nvec3 ACESFilmicToneMapping( vec3 color ) {\n\tcolor = ACESFilmicToneMapping_( color );\n' + g);
+      if (T.ShaderChunk.tonemapping_pars_fragment === CHUNK0) console.warn('[render] grade patch did not apply');
     }
-    const on = t.grade > 1 && wm > 0;
-    warmEl.style.display = coolEl.style.display = on ? 'block' : 'none';
-    if (on) { warmEl.style.background = 'rgba(255,196,120,' + (.38 * wm).toFixed(3) + ')'; coolEl.style.background = 'rgba(' + (255 - 20 * wm | 0) + ',' + (255 - 10 * wm | 0) + ',255,1)'; }
+    sc.traverse(o => { const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(x => x.needsUpdate = true); });
   }
   R.postUpdate = function (v) {
     if (!R.tier.lines) return;
