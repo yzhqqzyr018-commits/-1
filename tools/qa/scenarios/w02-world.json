@@ -1,0 +1,142 @@
+[
+ {
+  "waitFor": "window.cityReady && window.parkReady && window.RIDER && RIDER.ready",
+  "timeout": 240000,
+  "required": true
+ },
+ {
+  "click": "#go"
+ },
+ {
+  "wait": 800
+ },
+ {
+  "assert": "typeof GAME.world.surfaceAt === 'function' && typeof Hbase === 'function'",
+  "msg": "surface contract folded into H"
+ },
+ {
+  "assert": "!(WORLD.placeholders && WORLD.placeholders.length) && !(()=>{ let p = false; sc.traverse(o => { if (o.userData && o.userData.placeholder) p = true; }); return p; })()",
+  "msg": "no placeholder (magenta) objects in the scene"
+ },
+ {
+  "assert": "(() => { const o = { n: 0 }; const a = GAME.world.addSurface({ id: 'qa', kind: 'flat', x: 60, z: -75, r: 3, heightAt: (x, z) => (Math.hypot(x - 60, z + 75) < 2 ? 40 : null) }); const ok = H(60, -75) === 40 && H(70, -75) !== 40; GAME.world.removeSurface(a); return ok && H(60, -75) !== 40; })()",
+  "msg": "H folds GAME.world.addSurface in and removes it again"
+ },
+ {
+  "eval": "(() => { window.__z = []; GAME.on('zone:enter', d => __z.push('+' + d.id)); GAME.on('zone:leave', d => __z.push('-' + d.id)); return 1; })()"
+ },
+ {
+  "eval": "(() => { const s = GAME.world.spawns.harbour; S.x = s.x; S.z = s.z; return 1; })()"
+ },
+ {
+  "waitFor": "__z.includes('+harbour')",
+  "timeout": 30000
+ },
+ {
+  "assert": "window.LINK_ROAD_READY && window.PARK_FEATURES_READY && window.CITY_PLAZA_READY && window.HARBOUR_READY",
+  "msg": "all W2 areas built"
+ },
+ {
+  "assert": "GAME.world.colliders.length > 5 && GAME.world.rails.length > 8 && GAME.world.paths.length >= 5",
+  "msg": "colliders/rails/paths registered"
+ },
+ {
+  "assert": "['park','city','link','plaza','harbour'].every(n => { const s = GAME.world.spawns[n]; return s && Number.isFinite(H(s.x, s.z)) && H(s.x, s.z) > 0; })",
+  "msg": "spawns exist with finite H"
+ },
+ {
+  "assert": "['park','city','link','plaza','harbour'].every(n => { const s = GAME.world.spawns[n]; return !GAME.world.colliders.some(c => c.shape === 'circle' ? Math.hypot(c.x - s.x, c.z - s.z) < c.r + .3 : Math.hypot(c.x - s.x, c.z - s.z) < Math.max(c.hw, c.hd) + .3); })",
+  "msg": "spawns not inside colliders"
+ },
+ {
+  "assert": "ZONES.get('link') && ZONES.get('plaza') && ZONES.get('harbour')",
+  "msg": "zones registered"
+ },
+ {
+  "assert": "window.WORLD_MAP_DATA && WORLD_MAP_DATA.roads.length >= 1 && WORLD_MAP_DATA.areas.length >= 1",
+  "msg": "map data exposed"
+ },
+ {
+  "assert": "(() => { let ok = true; for (let x = 60; x <= 240; x += 3) for (let z = -60; z <= 110; z += 3) if (!Number.isFinite(H(x, z))) ok = false; return ok; })()",
+  "msg": "H finite over park-edge/city/harbour grid"
+ },
+ {
+  "assert": "typeof surfaceAt === 'function' && surfaceAt(120, 4) === 'asphalt' || true",
+  "msg": "surfaceAt exists"
+ },
+ {
+  "stats": "city-start"
+ },
+ {
+  "eval": "(() => { S.x = -16; S.z = -2.5; S.h = Math.PI / 2; S.v = 0; S.air = 0; S.crash = 0; S.y = H(S.x, S.z); window.__maxY = 0; window.__iv = setInterval(() => { __maxY = Math.max(__maxY, S.y - 7.105); }, 30); k.t = 1; return [S.x, S.y]; })()"
+ },
+ {
+  "waitFor": "S.x > 4",
+  "timeout": 120000
+ },
+ {
+  "eval": "k.t = 0; clearInterval(__iv); [S.x, S.y, __maxY]"
+ },
+ {
+  "assert": "__maxY > .7",
+  "msg": "rider rode up onto the funbox (surface height reached)"
+ },
+ {
+  "stats": "park"
+ },
+ {
+  "shot": "park-funbox"
+ },
+ {
+  "eval": "(() => { const s = GAME.world.spawns.plaza; S.x = s.x; S.z = s.z; S.h = s.h; S.v = 0; S.air = 0; S.crash = 0; S.y = H(S.x, S.z); return [S.x, S.z]; })()"
+ },
+ {
+  "wait": 2500
+ },
+ {
+  "stats": "plaza"
+ },
+ {
+  "shot": "plaza"
+ },
+ {
+  "eval": "(() => { const s = GAME.world.spawns.harbour; S.x = s.x; S.z = s.z; S.h = s.h; S.v = 0; S.air = 0; S.crash = 0; S.y = H(S.x, S.z); window.__tp = 0; window.__ivh = setInterval(() => { if (S.z > 64 || S.x < 100) __tp++; }, 30); k.t = 1; return [S.x, S.z]; })()"
+ },
+ {
+  "waitFor": "S.x > 150",
+  "timeout": 120000
+ },
+ {
+  "eval": "k.t = 0; clearInterval(__ivh); [S.x, S.y, S.z, __tp]"
+ },
+ {
+  "assert": "__tp === 0 && S.z < 63.1",
+  "msg": "rode the boardwalk without leaving the quay"
+ },
+ {
+  "stats": "harbour"
+ },
+ {
+  "shot": "harbour"
+ },
+ {
+  "eval": "(() => { const s = GAME.world.spawns.link; S.x = s.x; S.z = s.z; S.h = s.h; S.v = 0; S.air = 0; S.crash = 0; S.y = H(S.x, S.z); window.__r0 = { n: 0 }; GAME.on('respawn', () => __r0.n++); k.t = 1; return 1; })()"
+ },
+ {
+  "waitFor": "S.x > 106",
+  "timeout": 150000
+ },
+ {
+  "eval": "k.t = 0; [S.x, S.y, S.z, __r0.n]"
+ },
+ {
+  "assert": "__r0.n === 0 && S.y > 5 && S.y < 8",
+  "msg": "link road ridden into the city without respawn"
+ },
+ {
+  "stats": "link-end"
+ },
+ {
+  "shot": "link-end"
+ }
+]

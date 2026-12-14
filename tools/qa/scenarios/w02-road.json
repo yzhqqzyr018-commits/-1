@@ -1,0 +1,65 @@
+[
+ {
+  "waitFor": "window.cityReady && window.parkReady && window.RIDER && RIDER.ready",
+  "timeout": 240000,
+  "required": true
+ },
+ {
+  "click": "#go"
+ },
+ {
+  "wait": 800
+ },
+ {
+  "stats": "start"
+ },
+ {
+  "assert": "typeof WORLD === 'object' && WORLD.N > 50 && window.LINK_ROAD_READY",
+  "msg": "link road built"
+ },
+ {
+  "assert": "(() => { for (let i = 0; i < WORLD.N; i++) { if (!Number.isFinite(H(WORLD.X[i], WORLD.Z[i]))) return false; } return true; })()",
+  "msg": "H finite along the road centre"
+ },
+ {
+  "assert": "(() => { let m = 0; for (let i = 14; i < WORLD.N - 4; i++) m = Math.max(m, Math.abs(H(WORLD.X[i], WORLD.Z[i]) - WORLD.Y[i])); return m < .02; })()",
+  "msg": "H equals the road surface on the centre line"
+ },
+ {
+  "assert": "GAME.world.paths.length >= 3",
+  "msg": "road/sidewalk paths registered"
+ },
+ {
+  "eval": "(() => { teleport('park'); S.x = 52; S.z = 22; S.h = Math.PI / 2; S.v = 0; S.y = H(S.x, S.z); S.air = 0; S.crash = 0; window.__r0 = { respawns: 0 }; GAME.on('respawn', () => __r0.respawns++); return [S.x, S.y, S.z]; })()"
+ },
+ {
+  "shot": "road-start"
+ },
+ {
+  "eval": "k.t=1"
+ },
+ {
+  "waitFor": "S.x > 104",
+  "timeout": 150000
+ },
+ {
+  "eval": "k.t=0"
+ },
+ {
+  "stats": "ride"
+ },
+ {
+  "shot": "road-ride"
+ },
+ {
+  "eval": "[S.x, S.y, S.z, S.v, __r0.respawns]"
+ },
+ {
+  "assert": "S.x > 104",
+  "msg": "rider reached the city by riding the link road"
+ },
+ {
+  "assert": "__r0.respawns === 0",
+  "msg": "no respawn on the way"
+ }
+]
