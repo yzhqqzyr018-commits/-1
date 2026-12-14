@@ -1,0 +1,186 @@
+[
+{
+"waitFor": "window.cityReady && window.parkReady && window.RIDER && RIDER.ready",
+"timeout": 180000,
+"required": true
+},
+{
+"click": "#go"
+},
+{
+"wait": 800
+},
+{
+"assert": "AUDIO.debug().music.phase === 'intro' && AUDIO.debug().music.drops === 0 && AUDIO.debug().music.kicks === 0",
+"msg": "P3 intro phase (no drums) before the player rides"
+},
+{
+"eval": "teleport('park'); 1"
+},
+{
+"wait": 600
+},
+{
+"eval": "(function(){ var h=S.h, fx=Math.sin(h), fz=Math.cos(h); window.W8={ev:[], n0:0}; ['grind:start','grind:end','stall:start','stall:end','land'].forEach(function(n){GAME.on(n,function(e){W8.ev.push(n);});}); var x0=S.x+fx*10, z0=S.z+fz*10, y=H(x0,z0)+.5; var x1=x0+fx*70, z1=z0+fz*70, y1=H(x1,z1)+.5; GAME.world.addRail({a:[x0,y,z0],b:[x1,y,z1],kind:'rail',id:'w08-rail'}); W8.rx=x0; W8.rz=z0; S.v=9; return [x0,z0]; })()"
+},
+{
+"hold": {
+"t": 1
+},
+"until": "Math.hypot(S.x-W8.rx,S.z-W8.rz)<4.4",
+"ms": 15000
+},
+{
+"hold": {
+"t": 1,
+"j": 1
+},
+"ms": 140
+},
+{
+"hold": {
+"t": 1
+},
+"until": "S.grind",
+"ms": 8000
+},
+{
+"assert": "S.grind",
+"msg": "rider locked onto the test rail (grind)"
+},
+{
+"hold": {
+"t": 1
+},
+"ms": 500
+},
+{
+"assert": "FX.debug().lastGrind.n > 6 && Math.hypot(FX.debug().lastGrind.x - S.gx, FX.debug().lastGrind.z - S.gz) < 1.2 && Math.abs(FX.debug().lastGrind.y - S.gy) < .6",
+"msg": "P1 sparks are emitted at the grind contact point S.gx/gy/gz"
+},
+{
+"assert": "FX.stats().streaks > 3 && FX.stats().drawCalls === 2",
+"msg": "P1 spark streaks alive, pooled (2 draw calls)"
+},
+{
+"shot": "w08-grind-sparks"
+},
+{
+"eval": "(function(){ var W=GAME.world; if (window.W8T) W.removeSurface(W8T); PHYS.resetState && PHYS.resetState(); S.v=6; S.air=0; window.W8T=W.addSurface({id:'w08-t',kind:'deck',mat:'wood_ramp',x:S.x,z:S.z,r:14,heightAt:function(x,z){return H(x,z);}}); return 1; })()"
+},
+{
+"wait": 1100
+},
+{
+"assert": "AUDIO.surface().cls === 'wood' && AUDIO.debug().tyre.cls === 'wood' && AUDIO.debug().tyre.fA < 320",
+"msg": "P2 surface mat wood_ramp: tyre loop switches to the hollow wood timbre (low band-pass, rumble layer dominant)"
+},
+{
+"eval": "(function(){ var W=GAME.world; if (window.W8T) W.removeSurface(W8T); PHYS.resetState && PHYS.resetState(); S.v=6; S.air=0; window.W8T=W.addSurface({id:'w08-t',kind:'deck',mat:'coping_steel',x:S.x,z:S.z,r:14,heightAt:function(x,z){return H(x,z);}}); return 1; })()"
+},
+{
+"wait": 1100
+},
+{
+"assert": "AUDIO.surface().cls === 'steel' && AUDIO.debug().tyre.fA > 1200 && AUDIO.debug().tyre.wA < 1",
+"msg": "P2 surface mat coping_steel: metallic ring band"
+},
+{
+"eval": "(function(){ var W=GAME.world; if (window.W8T) W.removeSurface(W8T); PHYS.resetState && PHYS.resetState(); S.v=6; S.air=0; window.W8T=W.addSurface({id:'w08-t',kind:'deck',mat:'concrete_plaza',x:S.x,z:S.z,r:14,heightAt:function(x,z){return H(x,z);}}); return 1; })()"
+},
+{
+"wait": 1100
+},
+{
+"assert": "AUDIO.surface().cls === 'concrete' && AUDIO.debug().tyre.fB > 2000",
+"msg": "P2 surface mat concrete_plaza: gritty hiss band"
+},
+{
+"eval": "GAME.world.removeSurface(W8T); window.W8T=null; 1"
+},
+{
+"eval": "teleport('city'); S.v=0; 1"
+},
+{
+"wait": 900
+},
+{
+"assert": "AUDIO.debug().tyre.cls === 'asphalt' && AUDIO.debug().tyre.fA > 350 && AUDIO.debug().tyre.fA < 500",
+"msg": "P2 city asphalt keeps its own timbre"
+},
+{
+"assert": "AUDIO.debug().music.bpm === 136 && AUDIO.debug().music.step > 20",
+"msg": "P3 music sequencer runs at 136 BPM"
+},
+{
+"eval": "teleport('park'); 1"
+},
+{
+"hold": {
+"t": 1
+},
+"until": "AUDIO.debug().music.drops >= 1",
+"ms": 30000
+},
+{
+"assert": "AUDIO.debug().music.drops >= 1 && (AUDIO.debug().music.phase === 'A' || AUDIO.debug().music.phase === 'B') && AUDIO.debug().music.kicks > 2",
+"msg": "P3 riding triggers riser -> DROP (full kit: kicks scheduled, section A/B)"
+},
+{
+"assert": "AUDIO.debug().voices <= 26 && AUDIO.debug().music.nodes <= 60",
+"msg": "P3 voice cap respected, music uses persistent nodes only"
+},
+{
+"eval": "teleport('park'); S.v=0; GAME.emit('zone:enter',{id:'summit',name:'SUMMIT'}); 1"
+},
+{
+"waitFor": "AUDIO.debug().loops.summit > .9",
+"timeout": 40000
+},
+{
+"assert": "AUDIO.debug().loops.summit > .5 && AUDIO.debug().loops.crowd > .004 && AUDIO.debug().loops.valley > .01",
+"msg": "P4 summit: crowd bed + valley wind fade in on zone:enter"
+},
+{
+"assert": "AUDIO.debug().loops.park > 0 && AUDIO.env().summit === true",
+"msg": "P4 summit keeps the park air bed, env flag set"
+},
+{
+"eval": "GAME.emit('land',{flips:2,spin:720,impact:6,quality:'perfect',air:1.4}); 1"
+},
+{
+"wait": 200
+},
+{
+"assert": "AUDIO.debug().loops.swell > .3 && AUDIO.debug().voices > 0 && AUDIO.debug().voices <= 26",
+"msg": "P4 big air in the summit: cheer swell + cheer voices (cap respected)"
+},
+{
+"eval": "GAME.emit('crash',{impact:12,speed:10,reason:'bail',quality:'bail'}); 1"
+},
+{
+"wait": 200
+},
+{
+"assert": "AUDIO.debug().voices <= 26",
+"msg": "P4 bail groan within the voice cap"
+},
+{
+"assert": "FX.stats().particles > 0 && FX.stats().drawCalls === 2",
+"msg": "P5 FX alive in the summit, still 2 draw calls"
+},
+{
+"eval": "GAME.emit('zone:leave',{id:'summit'}); 1"
+},
+{
+"waitFor": "AUDIO.debug().loops.summit < .1",
+"timeout": 40000
+},
+{
+"assert": "AUDIO.debug().loops.crowd < .012 && AUDIO.debug().loops.summit < .15",
+"msg": "P4 leaving the summit fades the crowd bed out"
+},
+{
+"stats": "grind"
+}
+]
