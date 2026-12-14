@@ -1,35 +1,9 @@
-/* v2.8 polish: glass HUD, race panel, boost glow */
-:root{--g:rgba(14,18,26,.58);--acc:#ff7a1a;--cy:#19e6ff}
-.b,.m{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1.5px solid rgba(255,255,255,.22);box-shadow:0 4px 14px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12);transition:transform .08s,background .12s}
-.b:active,.b.on,.m:active{transform:scale(.93);background:rgba(255,122,26,.55)}
-.b.big{background:linear-gradient(160deg,rgba(255,150,60,.75),rgba(230,90,10,.7));border-color:rgba(255,255,255,.4)}
-#K{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1.5px solid rgba(255,255,255,.2);box-shadow:0 6px 20px rgba(0,0,0,.4);min-width:132px}
-#sp{font-size:44px;text-shadow:0 0 14px rgba(25,230,255,.45);font-variant-numeric:tabular-nums}
-#sp::after{content:' km/h';font-size:11px;letter-spacing:0;opacity:.7}
-#md i.on{background:linear-gradient(90deg,#ff5a1a,#ff2a55)}
-#C{font-size:20px;color:#7dff8a;text-shadow:0 1px 6px #000,0 0 12px rgba(80,255,120,.35)}
-#M{border:2px solid rgba(255,255,255,.35);box-shadow:0 6px 22px rgba(0,0,0,.5)}
-#P{font-size:22px;letter-spacing:.5px;text-shadow:0 2px 8px #000}
-#W{background:linear-gradient(90deg,rgba(255,90,26,.85),rgba(255,40,85,.85));border-radius:999px;padding:6px 16px;font-size:13px;box-shadow:0 4px 16px rgba(255,60,40,.4);transition:opacity .2s}
-
-/* race HUD */
-#RC{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:calc(50% + 46px);display:grid;grid-template-columns:repeat(3,auto);gap:4px 14px;padding:8px 12px;border-radius:12px;background:var(--g);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1.5px solid rgba(25,230,255,.45);box-shadow:0 6px 20px rgba(0,0,0,.4);pointer-events:none}
-#RC .r1{display:flex;flex-direction:column;align-items:center}
-#RC .r1 span{font-size:8px;letter-spacing:1.5px;opacity:.7}
-#RC .r1 b{font:800 17px/1.1 ui-monospace,Menlo,monospace;color:#fff}
-#RC small{grid-column:1/-1;text-align:center;font-size:10px;letter-spacing:1px;color:var(--cy)}
-#RC small#rbest{color:#ffd24a;font-size:9px}
-#RC.idle .r1{display:none}#RC.idle{grid-template-columns:1fr}
-#RCD{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font:900 120px/1 system-ui;color:#fff;text-shadow:0 6px 30px #000,0 0 40px var(--acc);opacity:0;pointer-events:none;transition:opacity .15s;z-index:20}
-#RFIN{display:none;position:fixed;inset:0;z-index:30;background:rgba(5,10,18,.6);backdrop-filter:blur(6px);align-items:center;justify-content:center}
-#RFIN>div{text-align:center;background:linear-gradient(160deg,#1b2a3dee,#0d1622ee);padding:22px 38px;border-radius:20px;border:1.5px solid rgba(25,230,255,.5);box-shadow:0 18px 60px rgba(0,0,0,.6)}
-#RFIN h2{margin:0 0 8px;font:900 34px system-ui;letter-spacing:2px;color:#ffd24a}
-#RFIN p{font-size:15px;line-height:1.7;margin:0 0 14px}#RFIN b{color:var(--cy)}
-#RFIN button{padding:10px 32px;border-radius:999px;border:0;background:var(--acc);color:#fff;font:800 15px system-ui}
+/* Legacy v2.9 race HUD (race.js) restyled + reserved #hud-mode slot. OWNER: W5. W6 replaces these elements with #hud-mode / css/modes.css. */
+#RC{position:fixed;top:calc(8px + var(--st));left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,auto);gap:3px 16px;padding:7px 14px;border-radius:14px;background:rgba(10,14,8,.78);border:1.5px solid rgba(25,230,255,.5);box-shadow:0 6px 20px rgba(0,0,0,.4);pointer-events:none;z-index:4;direction:ltr}
+body:not([data-state=play]):not([data-state=pause]) #RC{visibility:hidden}
+#RC .r1{display:flex;flex-direction:column;align-items:center}#RC .r1 span{font-size:8px;letter-spacing:1.5px;opacity:.7}#RC .r1 b{font:900 16px/1.1 ui-monospace,Menlo,monospace}
+#RC small{grid-column:1/-1;text-align:center;font-size:10px;letter-spacing:1px;color:var(--cy)}#RC small#rbest{color:var(--gold);font-size:9px}#RC.idle .r1{display:none}#RC.idle{grid-template-columns:1fr}
+#RCD{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font:900 120px/1 var(--ff);color:#fff;text-shadow:0 6px 30px #000,0 0 40px var(--or);opacity:0;pointer-events:none;transition:opacity .15s;z-index:20}
+#RFIN{display:none!important}   /* results are shown by the W5 results screen (race:finish / mode:end) */
 #BST{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at 50% 55%,transparent 52%,rgba(255,120,30,.38) 100%);z-index:2}
-
-/* map teleport buttons */
-.wm-legend button{display:flex;align-items:center;gap:8px;padding:10px 22px;border-radius:999px;border:1.5px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font:800 12px system-ui;letter-spacing:1.5px}
-.wm-legend button:active{background:var(--acc)}
-.city-dot{background:#19e6ff!important}
-#T{gap:6px}
+#RC.idle{display:none}

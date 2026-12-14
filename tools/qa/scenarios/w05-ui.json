@@ -1,0 +1,513 @@
+[
+ {
+  "waitFor": "window.cityReady && window.parkReady && window.RIDER && RIDER.ready",
+  "timeout": 240000,
+  "required": true
+ },
+ {
+  "waitFor": "getComputedStyle($('SP')).display === 'none'",
+  "timeout": 60000
+ },
+ {
+  "wait": 500
+ },
+ {
+  "assert": "getComputedStyle($('O')).display !== 'none' && GAME.state === 'menu'",
+  "msg": "main menu visible after splash"
+ },
+ {
+  "assert": "document.documentElement.classList.contains('fonts') || document.fonts.check('700 12px Rubik')",
+  "msg": "Rubik font loaded (FontFace + GAME.assets.arrayBuffer)"
+ },
+ {
+  "assert": "UI.overlaps(['.mn button.hero','#m_md','#m_sh','.mrow button','.m-logo','.m-top > *']).length === 0",
+  "msg": "menu: nothing overlaps"
+ },
+ {
+  "assert": "UI.offscreen(['.mn button','.m-logo','.m-top > *']).length === 0",
+  "msg": "menu: everything inside the viewport"
+ },
+ {
+  "shot": "menu-en"
+ },
+ {
+  "eval": "document.querySelector('#m_st').click()"
+ },
+ {
+  "wait": 400
+ },
+ {
+  "assert": "UI.isOpen('SET') && getComputedStyle($('SET')).display !== 'none'",
+  "msg": "settings opens"
+ },
+ {
+  "assert": "UI.offscreen(['#settabs .tab','#setbody .srow']).length === 0",
+  "msg": "settings: general rows inside viewport"
+ },
+ {
+  "shot": "settings-en"
+ },
+ {
+  "eval": "[...document.querySelectorAll('#settabs .tab')][1].click()"
+ },
+ {
+  "wait": 200
+ },
+ {
+  "assert": "(() => { const sg = document.querySelectorAll('#setbody .seg'); if (!sg.length) return !window.RIDER; sg[0].children[1].click(); const ok = RIDER.outfit === 'helmet'; sg[0].children[0].click(); return ok && RIDER.outfit === 'street' && document.querySelectorAll('#setbody .seg.skin i').length >= 3; })()",
+  "msg": "settings RIDER tab: outfit street/helmet via RIDER.setOutfit, skin swatches"
+ },
+ {
+  "shot": "settings-rider"
+ },
+ {
+  "eval": "[...document.querySelectorAll('#settabs .tab')][2].click()"
+ },
+ {
+  "wait": 200
+ },
+ {
+  "shot": "settings-gfx"
+ },
+ {
+  "eval": "[...document.querySelectorAll('#settabs .tab')][4].click()"
+ },
+ {
+  "wait": 200
+ },
+ {
+  "assert": "(() => { const v = GAME.settings.controlsScale; const i = document.querySelector('#setbody input'); i.value = 1.2; i.dispatchEvent(new Event('input')); const ok = GAME.settings.sensitivity === 1.2; GAME.set('sensitivity', v === undefined ? 1 : 1); return ok; })()",
+  "msg": "settings slider writes GAME.settings via GAME.set"
+ },
+ {
+  "shot": "settings-controls"
+ },
+ {
+  "eval": "document.querySelector('#setb').click()"
+ },
+ {
+  "eval": "document.querySelector('#m_sh').click()"
+ },
+ {
+  "waitFor": "UI.isOpen('SHOP') && getComputedStyle($('SHOP')).display !== 'none'",
+  "timeout": 5000
+ },
+ {
+  "wait": 2500
+ },
+ {
+  "assert": "document.querySelectorAll('#sl .card').length >= 5 && document.querySelectorAll('#sup .upc').length === 4",
+  "msg": "garage lists scooters and 4 upgrades"
+ },
+ {
+  "assert": "UI.offscreen(['#sl','.spv','.sinf','#sbuy','.scr-h h2']).length === 0",
+  "msg": "garage inside viewport"
+ },
+ {
+  "shot": "garage-en"
+ },
+ {
+  "eval": "[...document.querySelectorAll('#sl .card')][1].click()"
+ },
+ {
+  "wait": 800
+ },
+ {
+  "shot": "garage-blaze"
+ },
+ {
+  "eval": "document.querySelector('#sb').click()"
+ },
+ {
+  "eval": "document.querySelector('#m_md').click()"
+ },
+ {
+  "wait": 400
+ },
+ {
+  "assert": "document.querySelectorAll('#modl .mcard').length >= 1",
+  "msg": "modes screen has cards"
+ },
+ {
+  "shot": "modes-en"
+ },
+ {
+  "eval": "document.querySelector('#modb').click()"
+ },
+ {
+  "eval": "document.querySelector('#m_pf').click()"
+ },
+ {
+  "wait": 400
+ },
+ {
+  "shot": "profile-en"
+ },
+ {
+  "eval": "document.querySelector('#prfb').click()"
+ },
+ {
+  "eval": "document.querySelector('#m_hp').click()"
+ },
+ {
+  "wait": 300
+ },
+ {
+  "shot": "how-en"
+ },
+ {
+  "eval": "document.querySelector('#hpx').click()"
+ },
+ {
+  "click": "#go"
+ },
+ {
+  "wait": 1200
+ },
+ {
+  "assert": "GAME.state === 'play'",
+  "msg": "FREE RIDE (#go) starts play"
+ },
+ {
+  "assert": "getComputedStyle($('O')).display === 'none' && getComputedStyle($('HUD')).visibility === 'visible'",
+  "msg": "HUD visible in play"
+ },
+ {
+  "assert": "(() => { const miss = ['t','b','l','r','j','w','nh','oh','x'].filter(n => !document.querySelector('[data-k=' + n + ']')); return miss.length === 0; })()",
+  "msg": "every k key has a touch button (incl. TRICK x)"
+ },
+ {
+  "assert": "(() => { const bad = []; document.querySelectorAll('[data-k]').forEach(e => { const n = e.dataset.k; e.dispatchEvent(new PointerEvent('pointerdown', {pointerId: 7, bubbles: true})); const on = k[n] === 1; e.dispatchEvent(new PointerEvent('pointerup', {pointerId: 7, bubbles: true})); if (!on || k[n]) bad.push(n); }); window.__bad = bad; return bad.length === 0; })()",
+  "msg": "tapping each touch button sets and releases its k key"
+ },
+ {
+  "assert": "(() => { const a = document.querySelector('[data-k=l]'), b = document.querySelector('[data-k=t]'); a.dispatchEvent(new PointerEvent('pointerdown', {pointerId: 11, bubbles: true})); b.dispatchEvent(new PointerEvent('pointerdown', {pointerId: 12, bubbles: true})); const both = k.l === 1 && k.t === 1; a.dispatchEvent(new PointerEvent('pointerup', {pointerId: 11, bubbles: true})); b.dispatchEvent(new PointerEvent('pointerup', {pointerId: 12, bubbles: true})); return both && !k.l && !k.t; })()",
+  "msg": "multi-touch: two fingers hold two keys independently"
+ },
+ {
+  "assert": "UI.overlaps(['#M','#C','#LV','#hr .hb','#K','#CTL .b']).length === 0",
+  "msg": "HUD + controls: no overlapping elements"
+ },
+ {
+  "assert": "UI.offscreen(['#M','#C','#LV','#hr .hb','#K','#CTL .b']).length === 0",
+  "msg": "HUD + controls inside the viewport"
+ },
+ {
+  "eval": "S.air=0; S.v=0; k.w=k.nh=k.oh=0; UI.ctx()"
+ },
+ {
+  "wait": 100
+ },
+ {
+  "assert": "(S.air=0, S.v=0, k.w=k.nh=k.oh=0, UI.ctx(), ['kw','knh','koh'].every(i => $(i).classList.contains('away')))",
+  "msg": "clean screen: wheelie/no-hands/one-hand hidden when parked on the ground"
+ },
+ {
+  "assert": "(() => { let a=0; document.querySelectorAll('#M,#C,#LV,#hr .hb,#K,#CTL .b').forEach(e => { const cs=getComputedStyle(e); if (cs.visibility==='hidden'||cs.display==='none'||+cs.opacity<.05) return; const r=e.getBoundingClientRect(); a += r.width*r.height*(e.classList.contains('b')?Math.PI/4:1); }); window.__cov=a/(innerWidth*innerHeight); return window.__cov < .12; })()",
+  "msg": "HUD covers < 12% of the screen at rest (circle area for round buttons)"
+ },
+ {
+  "eval": "JSON.stringify({coverage: window.__cov})"
+ },
+ {
+  "eval": "GAME.settings.controlsOpacity"
+ },
+ {
+  "assert": "GAME.settings.controlsOpacity <= .5",
+  "msg": "default controls opacity is about .45"
+ },
+ {
+  "eval": "GAME.emit('score', {points: 250, total: 1250, combo: 3, multiplier: 3, label: 'BACKFLIP'}); pop('Backflip + 360! (+$45)')"
+ },
+ {
+  "wait": 600
+ },
+ {
+  "shot": "hud-en"
+ },
+ {
+  "eval": "GAME.emit('levelup', {level: 3, unlocks: [{name: 'VOLT'}]}); GAME.emit('achievement', {id: 'first_jump', name: 'Lift Off'})"
+ },
+ {
+  "wait": 700
+ },
+ {
+  "shot": "hud-banner"
+ },
+ {
+  "eval": "document.querySelector('#MB').click()"
+ },
+ {
+  "wait": 500
+ },
+ {
+  "assert": "GAME.state === 'pause' && getComputedStyle($('PAU')).display !== 'none'",
+  "msg": "pause button opens pause menu and freezes game"
+ },
+ {
+  "shot": "pause-en"
+ },
+ {
+  "assert": "(() => { const ids=['p_res','p_rst','p_race','p_mod','p_gar','p_tune','p_crate','p_sw','p_map','p_set','p_mnu']; return ids.every(i => $(i) && getComputedStyle($(i)).display !== 'none'); })()",
+  "msg": "pause menu holds every moved function (reset, race start, modes, garage, tuning, crate, switch leg, map, settings, menu)"
+ },
+ {
+  "assert": "UI.offscreen(['#PAU .pcard','#PAU button']).length === 0",
+  "msg": "pause menu inside the viewport"
+ },
+ {
+  "eval": "window.__rs=0; window.__respawn=window.respawn; window.respawn=()=>{window.__rs++}; window.__sw=0; window.__riderSwitch=window.riderSwitch; window.riderSwitch=()=>{window.__sw++}; window.__ms=null; window.__mstart=MODES.start; MODES.start=id=>{window.__ms=id}"
+ },
+ {
+  "eval": "document.querySelector('#p_sw').click()"
+ },
+ {
+  "eval": "document.querySelector('#p_rst').click()"
+ },
+ {
+  "wait": 300
+ },
+ {
+  "assert": "__rs===1 && __sw===1 && GAME.state==='play'",
+  "msg": "pause: RESPAWN calls respawn() and resumes; SWITCH LEG calls riderSwitch()"
+ },
+ {
+  "eval": "UI.pause()"
+ },
+ {
+  "eval": "document.querySelector('#p_race').click()"
+ },
+ {
+  "waitFor": "window.__ms==='city_race'",
+  "timeout": 30000
+ },
+ {
+  "assert": "__ms==='city_race' && GAME.state==='play'",
+  "msg": "pause: RACE START starts the city race via MODES.start"
+ },
+ {
+  "eval": "window.respawn=window.__respawn; window.riderSwitch=window.__riderSwitch; MODES.start=window.__mstart; UI.pause()"
+ },
+ {
+  "wait": 300
+ },
+ {
+  "eval": "S.cash=Math.max(S.cash,500)"
+ },
+ {
+  "eval": "document.querySelector('#p_crate').click()"
+ },
+ {
+  "wait": 300
+ },
+ {
+  "assert": "$('GT').classList.contains('on')",
+  "msg": "pause: CRATE opens a crate (toast)"
+ },
+ {
+  "eval": "document.querySelector('#p_tune').click()"
+ },
+ {
+  "wait": 500
+ },
+ {
+  "assert": "UI.isOpen('SHOP') && document.querySelectorAll('#sup .upc').length===4",
+  "msg": "pause: TUNING opens the garage upgrades"
+ },
+ {
+  "eval": "(() => { const b=document.querySelector('#sup .upc'); b.click(); return 1 })()"
+ },
+ {
+  "wait": 300
+ },
+ {
+  "eval": "document.querySelector('#sb').click()"
+ },
+ {
+  "eval": "document.querySelector('#p_map').click()"
+ },
+ {
+  "wait": 400
+ },
+ {
+  "assert": "UI.isOpen('WM') && getComputedStyle($('WM')).display!=='none'",
+  "msg": "pause: WORLD MAP opens"
+ },
+ {
+  "shot": "worldmap-en"
+ },
+ {
+  "eval": "document.querySelector('#mapClose').click()"
+ },
+ {
+  "eval": "document.querySelector('#p_mod').click()"
+ },
+ {
+  "wait": 300
+ },
+ {
+  "assert": "UI.isOpen('MOD')",
+  "msg": "pause: MODES opens"
+ },
+ {
+  "eval": "document.querySelector('#modb').click()"
+ },
+ {
+  "eval": "document.querySelector('#p_gar').click()"
+ },
+ {
+  "wait": 400
+ },
+ {
+  "assert": "UI.isOpen('SHOP')",
+  "msg": "pause: GARAGE opens the shop"
+ },
+ {
+  "eval": "document.querySelector('#sb').click()"
+ },
+ {
+  "eval": "document.querySelector('#p_res').click()"
+ },
+ {
+  "wait": 300
+ },
+ {
+  "assert": "GAME.state === 'play'",
+  "msg": "resume returns to play"
+ },
+ {
+  "eval": "GAME.emit('mode:end', {id: 'city_race', success: true, stars: 3, medal: 'gold', time: 92.3, best: 90.1, newBest: true, reward: {cash: 150, xp: 60}})"
+ },
+ {
+  "wait": 1200
+ },
+ {
+  "assert": "UI.isOpen('RES')",
+  "msg": "results screen opens on mode:end"
+ },
+ {
+  "shot": "results-en"
+ },
+ {
+  "eval": "document.querySelector('#rs_ok').click()"
+ },
+ {
+  "wait": 200
+ },
+ {
+  "eval": "GAME.set('lang', 'he')"
+ },
+ {
+  "wait": 300
+ },
+ {
+  "assert": "document.documentElement.dir === 'rtl' && document.documentElement.lang === 'he'",
+  "msg": "Hebrew switches the page to RTL"
+ },
+ {
+  "assert": "UI.overlaps(['#M','#C','#LV','#hr .hb','#K','#CTL .b']).length === 0",
+  "msg": "HUD stays put and does not overlap in RTL"
+ },
+ {
+  "assert": "getComputedStyle($('kl')).left < getComputedStyle($('kr')).left || parseFloat(getComputedStyle($('kl')).left) < parseFloat(getComputedStyle($('kr')).left)",
+  "msg": "steering buttons are not mirrored in RTL"
+ },
+ {
+  "eval": "GAME.emit('score', {points: 120, total: 1370, combo: 2, multiplier: 2, label: 'TAILWHIP'})"
+ },
+ {
+  "wait": 500
+ },
+ {
+  "shot": "hud-he"
+ },
+ {
+  "eval": "document.querySelector('#MB').click()"
+ },
+ {
+  "wait": 400
+ },
+ {
+  "shot": "pause-he"
+ },
+ {
+  "eval": "document.querySelector('#p_set').click()"
+ },
+ {
+  "wait": 400
+ },
+ {
+  "shot": "settings-he"
+ },
+ {
+  "eval": "document.querySelector('#setb').click()"
+ },
+ {
+  "eval": "document.querySelector('#p_gar').click()"
+ },
+ {
+  "wait": 2500
+ },
+ {
+  "shot": "garage-he"
+ },
+ {
+  "eval": "document.querySelector('#sb').click()"
+ },
+ {
+  "eval": "document.querySelector('#p_mnu').click()"
+ },
+ {
+  "wait": 600
+ },
+ {
+  "assert": "GAME.state === 'menu' && getComputedStyle($('O')).display !== 'none'",
+  "msg": "main menu button returns to the menu"
+ },
+ {
+  "assert": "UI.overlaps(['.mn button.hero','#m_md','#m_sh','.mrow button','.m-logo','.m-top > *']).length === 0",
+  "msg": "menu (RTL): nothing overlaps"
+ },
+ {
+  "shot": "menu-he"
+ },
+ {
+  "eval": "document.querySelector('#m_md').click()"
+ },
+ {
+  "wait": 400
+ },
+ {
+  "shot": "modes-he"
+ },
+ {
+  "eval": "document.querySelector('#modb').click()"
+ },
+ {
+  "eval": "document.querySelector('#m_pf').click()"
+ },
+ {
+  "wait": 400
+ },
+ {
+  "shot": "profile-he"
+ },
+ {
+  "eval": "document.querySelector('#prfb').click()"
+ },
+ {
+  "eval": "GAME.emit('mode:end', {id: 'city_race', success: true, stars: 2, medal: 'silver', time: 101.4, best: 90.1, reward: {cash: 90, xp: 30}})"
+ },
+ {
+  "wait": 1200
+ },
+ {
+  "shot": "results-he"
+ },
+ {
+  "eval": "UI.close('RES'); GAME.setState('menu'); GAME.set('lang','en')"
+ },
+ {
+  "stats": "ui"
+ }
+]
