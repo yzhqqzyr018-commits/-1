@@ -10,7 +10,7 @@ function isFree(x, z) {
   if (!Number.isFinite(H(x, z))) return false;
   if (window.cityBlockedAt && window.cityBlockedAt(x, z)) return false;
   if (window.parkReady && window.parkHeightAt && window.parkPit) { const ph = window.parkHeightAt(x, z); if (Number.isFinite(ph) && ph < 5.29) return false; }
-  if (PHYS.colBlocked(x, z, H(x, z), .45)) return false;
+  if (PHYS.colBlocked(x, z, PHYS.gTop(x, z), .45)) return false;
   for (let i = 0; i < trees.length; i++) { const t = trees[i], dx = x - t[0], dz = z - t[1]; if (dx * dx + dz * dz < 1.6) return false; }
   const et = window.envTrees; if (et) for (let i = 0; i < et.length; i++) { const t = et[i], dx = x - t[0], dz = z - t[1]; if (dx * dx + dz * dz < 1.6) return false; }
   return true;
@@ -32,7 +32,7 @@ function spawnPoint(dest) {
 function placeAt(x, z, h) {
   PHYS.sync(); PHYS.resetState();
   const f = findFree(x, z, 8); if (f) { x = f.x; z = f.z; }
-  S.x = x; S.z = z; S.h = h; S.y = H(S.x, S.z); S.lx = S.x; S.lz = S.z; cameraYaw = 0; cameraPitch = 0;
+  S.x = x; S.z = z; S.h = h; S.y = PHYS.gTop(S.x, S.z); S.lx = S.x; S.lz = S.z; cameraYaw = 0; cameraPitch = 0;
   cam.position.set(S.x - Math.sin(S.h) * 6, S.y + 3, S.z - Math.cos(S.h) * 6);
 }
 function teleport(dest) {
@@ -65,7 +65,7 @@ window.teleport = teleport;
   let nudged = false, stuck = 0, lastMsg = 0, still = 0, ax = 0, az = 0, at = 0;
   function nudgeOut() {
     const f = findFree(S.x, S.z, 4);
-    if (f) { S.x = f.x; S.z = f.z; S.v = 0; S.y = H(S.x, S.z); return; }
+    if (f) { S.x = f.x; S.z = f.z; S.v = 0; S.y = PHYS.gTop(S.x, S.z); return; }
     respawn('Back on the road', true);
   }
   GAME.hook('step', dt => {
