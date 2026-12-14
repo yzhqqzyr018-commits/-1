@@ -20,13 +20,17 @@
    into one mesh per material -> a prop costs 2-6 draw calls). Unknown types still return a labelled placeholder box. */
 window.PROPS = (function () {
   const T = window.THREE;
-  const defs = Object.create(null), feet = Object.create(null), cache = Object.create(null);
+  const defs = Object.create(null), metas = Object.create(null), physDefs = Object.create(null), feet = Object.create(null), cache = Object.create(null);
   const SIZE = { streetlight: [.3, 6, .3], bench: [1.8, .9, .6], bin: [.6, 1, .6], hydrant: [.4, .8, .4], bollard: [.2, 1, .2],
     planter: [1.4, .8, 1.4], bus_stop: [4, 2.6, 1.6], traffic_light: [.4, 4.5, .4], sign_stop: [.8, 2.4, .1], sign_speed: [.8, 2.4, .1],
     billboard: [6, 5, .4], barrier: [2, 1, .5], cone: [.4, .7, .4], fence: [3, 1.2, .1], rail_grind: [6, .6, .2], box_grind: [4, .5, 1],
     kicker: [2, 1, 3], quarter_pipe: [6, 2.5, 3], funbox: [6, 1, 6], tree_broadleaf: [5, 8, 5], tree_pine: [3, 9, 3], tree_palm: [3, 8, 3],
     bush: [1.5, 1, 1.5], rock: [1.5, .9, 1.2], car_sedan: [1.8, 1.45, 4.6], car_hatch: [1.75, 1.5, 4], van: [2, 2.3, 5.2],
-    bike_rack: [2, .9, .6], picnic_table: [1.8, .8, 1.6], flag: [.1, 6, .1], trash_bag: [.5, .6, .5], manhole: [.8, .02, .8] };
+    bike_rack: [2, .9, .6], picnic_table: [1.8, .8, 1.6], flag: [.1, 6, .1], trash_bag: [.5, .6, .5], manhole: [.8, .02, .8],
+    qp_wood: [4.8, 3.4, 5.4], halfpipe: [6, 2.2, 9], rollin_tower: [4, 7, 13], spine: [5, 2.6, 5], kicker_wood: [2.4, 1.1, 3], bank: [4, 1.8, 6.5],
+    ledge_red: [3.5, .5, .6], hubba: [3.2, 1.2, 5], manual_pad: [3.5, .3, 1.6], stairs_set: [4.5, 1.2, 4.5], rail_flat_red: [6, .5, .3], rail_kinked_red: [6, 1.3, .3],
+    truss_arch: [13, 6.5, 1], scaffold_tower: [2, 10, 2], led_screen: [9, 8, 2], banner_pole: [1.2, 6, .3], event_tent: [3, 3.2, 3], grandstand: [8, 3, 4.5],
+    balloon: [12, 18, 12], pine_hi: [4, 9, 4] };
   const ph = new T.MeshStandardMaterial({ color: 0xff00aa, roughness: .6 });
   function placeholder(type) {
     const s = SIZE[type] || [1, 1, 1];
@@ -54,8 +58,10 @@ window.PROPS = (function () {
     lampG: [null, 0x20e070, .4, 0, { emissive: 0x10c060, ei: 1.1 }], headlamp: [null, 0xfff6e0, .3, 0, { emissive: 0xfff0c0, ei: 1.3 }],
     plate: [null, 0xf1efe4, .5, 0], interior: [null, 0x24262b, .8, 0]
   };
+  const lazy = Object.create(null);   /* key -> () => material (park-kit materials: MATS recipe when present, else procedural) */
   function mat(key) {
     if (matCache[key]) return matCache[key];
+    if (lazy[key]) return (matCache[key] = lazy[key]());
     if (key.charAt(0) === '#') { // paint colour: '#rrggbb'
       const m = new T.MeshStandardMaterial({ color: parseInt(key.slice(1), 16), roughness: .32, metalness: .45 }); m.name = 'PROPS.paint' + key;
       return (matCache[key] = m);
@@ -76,6 +82,7 @@ window.PROPS = (function () {
     return (matCache[key] = m);
   }
   function setMat(key, m) { matCache[key] = m; }
+  function lazyMat(key, fn) { lazy[key] = fn; delete matCache[key]; }
 
   /* ---------------- geometry helpers ---------------- */
   const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(), _p = new T.Vector3(), _s = new T.Vector3(1, 1, 1);
@@ -112,6 +119,30 @@ window.PROPS = (function () {
     }
     this.tris += n / 3;
     return this;
+  };
+  /* metric-UV add: UVs are world metres (in the prop's own frame) divided by TILE[key] (metres per texture tile), so every piece
+     tiles the same texture at the same scale. mode 'box' (default) projects along the dominant normal axis, 'geom' keeps the
+     geometry's own uv (already in metres). The geometry is consumed. */
+  const TILE = Object.create(null);
+  const _v2 = new T.Vector3(), _n2 = new T.Vector3(), _nm2 = new T.Matrix3();
+  Builder.prototype.addW = function (geom, key, m, mode, tint) {
+    const g = geom.index ? geom.toNonIndexed() : geom;
+    if (!g.attributes.normal) g.computeVertexNormals();
+    const k = 1 / (TILE[key] || 1), pa = g.attributes.position, na = g.attributes.normal, n = pa.count, uv = new Float32Array(n * 2), old = g.attributes.uv;
+    if (mode === 'geom' && old) { for (let i = 0; i < n * 2; i++) uv[i] = old.array[i] * k; }
+    else {
+      if (m) _nm2.getNormalMatrix(m);
+      for (let i = 0; i < n; i++) {
+        _v2.fromBufferAttribute(pa, i); if (m) _v2.applyMatrix4(m);
+        _n2.fromBufferAttribute(na, i); if (m) _n2.applyMatrix3(_nm2);
+        const ax = Math.abs(_n2.x), ay = Math.abs(_n2.y), az = Math.abs(_n2.z);
+        if (ay >= ax && ay >= az) { uv[i * 2] = _v2.x * k; uv[i * 2 + 1] = _v2.z * k; }
+        else if (ax >= az) { uv[i * 2] = _v2.z * k; uv[i * 2 + 1] = _v2.y * k; }
+        else { uv[i * 2] = _v2.x * k; uv[i * 2 + 1] = _v2.y * k; }
+      }
+    }
+    g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+    return this.add(g, key, m, tint);
   };
   /* primitives (centre based); m position (x,y,z) + euler (rx,ry,rz) */
   Builder.prototype.box = function (key, w, h, d, x, y, z, rx, ry, rz, tint) { return this.add(new T.BoxGeometry(w, h, d), key, at(x, y, z, rx, ry, rz), tint); };
@@ -156,10 +187,10 @@ window.PROPS = (function () {
   function built(type, o, lod) {
     const k = keyOf(type, o, lod);
     if (cache[k]) return cache[k];
-    const b = new Builder(), def = defs[type];
+    const b = new Builder(), def = defs[type]; b.noShadow = lod === 2;
     def(b, o || {}, lod);
     const g = b.build('PROP_' + type + (lod ? '_lo' : ''));
-    g.userData.lod = lod;
+    g.userData.lod = lod; if (lod === 2) g.userData.billboard = true;
     if (b.extra) Object.assign(g.userData, b.extra);
     return (cache[k] = g);
   }
@@ -168,7 +199,7 @@ window.PROPS = (function () {
     for (const c of src.children) { const m = new T.Mesh(c.geometry, c.material); m.name = c.name; m.castShadow = c.castShadow; m.receiveShadow = c.receiveShadow; g.add(m); }
     g.userData = Object.assign({}, src.userData); return g;
   };
-  const lodDistance = (type) => { const s = SIZE[type] || [1, 1, 1]; return Math.max(18, Math.min(70, Math.max(s[0], s[1], s[2]) * 9)); };
+  const lodDistance = (type) => { if (metas[type] && metas[type].dist) return metas[type].dist[0]; const s = SIZE[type] || [1, 1, 1]; return Math.max(18, Math.min(70, Math.max(s[0], s[1], s[2]) * 9)); };
 
   function make(type, o) {
     o = o || {};
@@ -180,8 +211,13 @@ window.PROPS = (function () {
     const lod = new T.LOD(); lod.name = 'PROP_' + type; lod.userData.type = type;
     const hi = wrap(sharedCopy(built(type, o, 0))), lo = wrap(sharedCopy(built(type, o, 1)));
     lo.children.forEach(m => { m.castShadow = false; });
-    lod.addLevel(hi, 0); lod.addLevel(lo, o.lodDist || lodDistance(type));
+    const d1 = o.lodDist || lodDistance(type);
+    lod.addLevel(hi, 0); lod.addLevel(lo, d1);
     lod.userData.tris = [built(type, o, 0).userData.tris, built(type, o, 1).userData.tris];
+    if (metas[type] && metas[type].lods === 3) {   /* third level: billboard / impostor */
+      const bb = wrap(sharedCopy(built(type, o, 2))); bb.children.forEach(m => { m.castShadow = false; });
+      lod.addLevel(bb, o.lodDist2 || (metas[type].dist ? metas[type].dist[1] : d1 * 2.4)); lod.userData.tris.push(built(type, o, 2).userData.tris);
+    }
     return lod;
   }
   /* tint: multiplies the vertex colours of tintable parts through a per-prop clone of the vc material */
@@ -197,35 +233,38 @@ window.PROPS = (function () {
     o = o || {};
     const g = new T.Group(); g.name = 'PROPS_' + type;
     if (!defs[type]) { for (const p of list) { const q = placeholder(type); q.position.set(p.x, p.y || 0, p.z); g.add(q); } return g; }
-    const N = list.length, hiG = built(type, o, 0), loG = built(type, o, 1);
+    const N = list.length, nT = metas[type] && metas[type].lods === 3 ? 3 : 2, tiers = [];
+    for (let t = 0; t < nT; t++) tiers.push(built(type, o, t));
     const store = new Float32Array(N * 16), cols = new Float32Array(N * 3), pos2 = new Float32Array(N * 2);
     const dummy = new T.Object3D(), tc = new T.Color();
     list.forEach((p, i) => { dummy.position.set(p.x, p.y || 0, p.z); dummy.rotation.set(0, p.ry || 0, 0); dummy.scale.setScalar(p.s || 1); dummy.updateMatrix(); dummy.matrix.toArray(store, i * 16);
       tc.setHex(p.c != null ? p.c : (o.tint != null ? o.tint : 0xffffff)); cols[i * 3] = tc.r; cols[i * 3 + 1] = tc.g; cols[i * 3 + 2] = tc.b; pos2[i * 2] = p.x; pos2[i * 2 + 1] = p.z; });
     const mk = (src, lod) => src.children.map(c => {
-      const mt = c.material; const im = new T.InstancedMesh(c.geometry, mt, Math.max(1, N)); im.count = 0; im.frustumCulled = false; im.name = 'PROPS_' + type + (lod ? '_lo' : '') + ':' + c.name;
-      im.castShadow = !lod; im.receiveShadow = true; im.instanceMatrix.setUsage(T.DynamicDrawUsage);
-      if (mt.vertexColors) { im.setColorAt(0, tc.setHex(0xffffff)); im.instanceColor.setUsage(T.DynamicDrawUsage); } g.add(im); return im;
+      const mt = c.material; const im = new T.InstancedMesh(c.geometry, mt, Math.max(1, N)); im.frustumCulled = false; im.name = 'PROPS_' + type + (lod ? '_L' + lod : '') + ':' + c.name;
+      im.castShadow = !lod && c.castShadow; im.receiveShadow = true; im.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      /* instanceColor is sized from im.count: create it BEFORE count is zeroed (v1 bug: zero-length array = black instances) */
+      if (mt.vertexColors) { im.setColorAt(0, tc.setHex(0xffffff)); im.instanceColor.setUsage(T.DynamicDrawUsage); }
+      im.count = 0; g.add(im); return im;
     });
-    const hi = mk(hiG, 0), lo = mk(loG, 1);
-    const dist = o.lodDist || lodDistance(type), far = o.far || 1e9, d2 = dist * dist, f2 = far * far;
-    const api = { type, count: N, hiCount: 0, loCount: 0 };
+    const sets = tiers.map(mk);
+    const d1 = o.lodDist || lodDistance(type), d2 = nT === 3 ? (o.lodDist2 || (metas[type].dist ? metas[type].dist[1] : d1 * 2.4)) : 1e9, far = o.far || 1e9;
+    const lim = [d1 * d1, d2 * d2, 1e18], f2 = far * far, cnt = [0, 0, 0];
+    const api = { type, count: N, hiCount: 0, loCount: 0, bbCount: 0, tiers: nT };
     const upd = (cx, cz) => {
-      let nh = 0, nl = 0;
+      cnt[0] = cnt[1] = cnt[2] = 0;
       for (let i = 0; i < N; i++) {
         const dx = pos2[i * 2] - cx, dz = pos2[i * 2 + 1] - cz, dd = dx * dx + dz * dz;
         if (dd > f2) continue;
-        const near = dd < d2, set = near ? hi : lo, k = near ? nh++ : nl++, so = i * 16;
+        const t = dd < lim[0] ? 0 : dd < lim[1] ? 1 : 2, set = sets[Math.min(t, nT - 1)], k = cnt[Math.min(t, nT - 1)]++, so = i * 16;
         for (let j = 0; j < set.length; j++) {
           const a = set[j].instanceMatrix.array, ko = k * 16; for (let q = 0; q < 16; q++) a[ko + q] = store[so + q];
           if (set[j].instanceColor) { const ca = set[j].instanceColor.array; ca[k * 3] = cols[i * 3]; ca[k * 3 + 1] = cols[i * 3 + 1]; ca[k * 3 + 2] = cols[i * 3 + 2]; }
         }
       }
-      for (const im of hi) { im.count = nh; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
-      for (const im of lo) { im.count = nl; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
-      api.hiCount = nh; api.loCount = nl;
+      for (let t = 0; t < nT; t++) for (const im of sets[t]) { im.count = cnt[t]; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+      api.hiCount = cnt[0]; api.loCount = cnt[1]; api.bbCount = nT === 3 ? cnt[2] : 0;
     };
-    api.update = upd; g.userData.instances = api; g.userData.tris = [hiG.userData.tris, loG.userData.tris];
+    api.update = upd; g.userData.instances = api; g.userData.tris = tiers.map(t => t.userData.tris);
     const c0 = window.cam;
     upd(c0 ? c0.position.x : (list[0] ? list[0].x : 0), c0 ? c0.position.z : (list[0] ? list[0].z : 0));
     live.push({ g, upd });
@@ -248,20 +287,47 @@ window.PROPS = (function () {
     const f = footprint(type); if (!f || !f.solid) return null; const k = scale || 1, top = (groundY || 0) + f.h * k;
     return f.shape === 'circle' ? { shape: 'circle', x, z, r: f.r * k, top } : { shape: 'box', x, z, hw: f.w * k / 2, hd: f.d * k / 2, rot: rot || 0, top };
   }
-  function register(type, build, foot) {
-    defs[type] = build; if (foot) { const f = Object.assign({ shape: 'box', solid: true }, foot); if (f.r == null) f.r = f.shape === 'circle' ? (f.w || 0) / 2 : Math.hypot(f.w || 0, f.d || 0) / 2; feet[type] = f; }
+  function register(type, build, foot, meta) {
+    defs[type] = build; if (meta) metas[type] = meta; if (foot) { const f = Object.assign({ shape: 'box', solid: true }, foot); if (f.r == null) f.r = f.shape === 'circle' ? (f.w || 0) / 2 : Math.hypot(f.w || 0, f.d || 0) / 2; feet[type] = f; }
     Object.keys(cache).forEach(k => { if (k.indexOf(type + '|') === 0) delete cache[k]; });
+  }
+  /* ---------------- ride-surface / rail / collider description in WORLD space (engine.js "world" formats) ----------------
+     PROPS.physics(type, x, z, rot, groundY, scale, opts) -> {surfaces:[], colliders:[], rails:[]}
+     rot = prop yaw (object.rotation.y), groundY = world y of the prop origin, scale = uniform scale, opts = the same opts given to make().
+     Surfaces carry heightAt(wx,wz) -> world y | null (analytic, same function the mesh was sampled from). */
+  function registerPhysics(type, fn) { physDefs[type] = fn; }
+  function physics(type, x, z, rot, groundY, scale, opts) {
+    const out = { surfaces: [], colliders: [], rails: [] }, fn = physDefs[type]; if (!fn) return out;
+    const s = scale || 1, gy = groundY || 0, ry = rot || 0, c = Math.cos(ry), sn = Math.sin(ry), L = fn(opts || {});
+    const wx = (lx, lz) => x + (lx * c + lz * sn) * s, wz = (lx, lz) => z + (-lx * sn + lz * c) * s, wy = (ly) => gy + ly * s;
+    const uid = (type + '@' + Math.round(x * 100) + ',' + Math.round(z * 100));
+    for (const q of L.surfaces || []) {
+      const h = q.h, sf = { id: uid + ':' + q.id, kind: q.kind, mat: q.mat, x: wx(q.cx || 0, q.cz || 0), z: wz(q.cx || 0, q.cz || 0), r: (q.r || 5) * s, prop: type,
+        heightAt(px, pz) { const dx = px - x, dz = pz - z, lx = (dx * c - dz * sn) / s, lz = (dx * sn + dz * c) / s, y = h(lx, lz); return y === null || y === undefined ? null : gy + y * s; } };
+      if (q.tr) { const t = q.tr; sf.tr = { ox: wx(t.ox, t.oz), oz: wz(t.ox, t.oz), dx: t.dx * c + t.dz * sn, dz: -t.dx * sn + t.dz * c, y0: wy(t.y0), R: t.R * s, lipY: wy(t.lipY), vert: (t.vert || 0) * s, len: t.len * s }; }
+      out.surfaces.push(sf);
+    }
+    for (const q of L.colliders || []) {
+      const cx = wx(q.x, q.z), cz = wz(q.x, q.z);
+      out.colliders.push(q.shape === 'circle' ? { shape: 'circle', x: cx, z: cz, r: q.r * s, top: wy(q.top), tag: q.tag || type }
+        : { shape: 'box', x: cx, z: cz, hw: q.hw * s, hd: q.hd * s, rot: ry + (q.rot || 0), top: wy(q.top), tag: q.tag || type });
+    }
+    for (const q of L.rails || []) {
+      const r = { a: [wx(q.a[0], q.a[2]), wy(q.a[1]), wz(q.a[0], q.a[2])], b: [wx(q.b[0], q.b[2]), wy(q.b[1]), wz(q.b[0], q.b[2])], kind: q.kind, id: uid + ':' + q.id };
+      if (q.chain) r.chain = uid + ':' + q.chain; if (q.i != null) r.i = q.i; out.rails.push(r);
+    }
+    return out;
   }
   function stats(type, o) {
     if (!defs[type]) return null;
-    const h = built(type, o || {}, 0), l = built(type, o || {}, 1);
-    const ms = new Set(); h.children.forEach(m => ms.add(m.material.uuid));
-    return { tris: [h.userData.tris, l.userData.tris], draws: [h.children.length, l.children.length], materials: ms.size };
+    const lv = [0, 1].concat(metas[type] && metas[type].lods === 3 ? [2] : []).map(i => built(type, o || {}, i));
+    const ms = new Set(); lv[0].children.forEach(m => ms.add(m.material.uuid));
+    return { tris: lv.map(g => g.userData.tris), draws: lv.map(g => g.children.length), materials: ms.size };
   }
   return {
-    register, make, instance, footprint, collider, stats, SIZE,
+    register, registerPhysics, physics, make, instance, footprint, collider, stats, SIZE,
     types() { return Object.keys(defs); },
-    kit: { T, Builder, mat, setMat, at, lathe, tube, extrude, canvasTex, rotY, built },
+    kit: { T, Builder, mat, setMat, lazyMat, TILE, at, lathe, tube, extrude, canvasTex, rotY, built },
     update() { const c = window.cam; if (c) live.forEach(e => e.upd(c.position.x, c.position.z)); }
   };
 })();

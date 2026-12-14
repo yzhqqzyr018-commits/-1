@@ -52,7 +52,7 @@
 
   /* ---- quarter pipe: transition curve, deck, coping, side frames ---- */
   P.register('quarter_pipe', (b, o, lod) => {
-    const W = 6, Hh = 2.5, D = 3, s = seg(lod, 14, 6), R = Math.min(D, Hh);
+    const W = 6, Hh = 2.5, D = 3, s = seg(lod, 28, 8), R = Math.min(D, Hh);
     const surf = [], pts = [];
     for (let i = 0; i <= s; i++) { const a = i / s * PI / 2; surf.push([-D / 2 + (1 - Math.cos(a) * 0) * 0 + (Math.sin(a)) * R * (D / R), Hh - (Math.cos(a)) * Hh]); }
     // surface strip
