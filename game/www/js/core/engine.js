@@ -22,7 +22,8 @@ window.GAME = (function () {
     muted: false,
     sensitivity: 1,         // camera drag sensitivity
     controlsScale: 1,       // touch button size multiplier
-    controlsOpacity: 0.85,
+    controlsOpacity: 0.45,  // clean screen (reference): low-opacity touch controls
+    minimap: true,          // W5 HUD minimap on/off
     lang: 'en',             // 'en' | 'he'
     showFps: false,
     cameraShake: true,
