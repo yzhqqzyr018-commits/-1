@@ -129,7 +129,11 @@ for (const st of steps) {
   try {
     if (st.wait) await page.waitForTimeout(st.wait);
     if (st.waitFor) await page.waitForFunction(st.waitFor, null, { timeout: st.timeout || 120000, polling: 250 });
-    if (st.click) await page.click(st.click, { timeout: st.timeout || 15000, force: !!st.force });
+    if (st.click) {
+      /* W5's splash (#SP) covers the menu until loading has eased to 100 %; at headless frame rates that can take 20 s+ */
+      try { await page.waitForFunction(() => { const e = document.getElementById('SP'); return !e || getComputedStyle(e).display === 'none'; }, null, { timeout: 90000 }); } catch (e) { }
+      await page.click(st.click, { timeout: st.timeout || 15000, force: !!st.force });
+    }
     if (st.tap) await page.evaluate(sel => { const e = document.querySelector(sel); if (!e) throw new Error('no ' + sel);
       const o = { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true };
       e.dispatchEvent(new PointerEvent('pointerdown', o)); e.dispatchEvent(new PointerEvent('pointerup', o)); e.click && e.click(); }, st.tap);
