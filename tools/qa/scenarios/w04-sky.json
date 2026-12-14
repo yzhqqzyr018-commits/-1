@@ -1,0 +1,20 @@
+[
+  {"waitFor": "window.cityReady&&window.parkReady&&window.RIDER&&RIDER.ready", "timeout": 180000, "required": true},
+  {"click": "#go"},
+  {"wait": 800},
+  {"eval": "teleport('park')"},
+  {"wait": 800},
+  {"eval": "GAME.set('showFps',true)"},
+  {"wait": 1500},
+  {"eval": "(document.querySelector('div[style*=ui-monospace]')||{}).textContent||'NOFPS'"},
+  {"eval": "(()=>{CAMERA.fixed={pos:[S.x,S.y+3,S.z],look:[S.x-30,S.y+34,S.z-60],fov:60};return 1})()"},
+  {"wait": 1000},
+  {"shot": "sky-up"},
+  {"eval": "(()=>{CAMERA.fixed={pos:[S.x,S.y+3,S.z],look:[S.x+40,S.y+9,S.z+20],fov:60};return 1})()"},
+  {"wait": 1000},
+  {"shot": "sky-sun"},
+  {"eval": "(()=>{CAMERA.fixed={pos:[S.x,S.y+3,S.z],look:[S.x-50,S.y+5,S.z-60],fov:62};return 1})()"},
+  {"wait": 1000},
+  {"shot": "sky-horizon"},
+  {"eval": "CAMERA.fixed=null;1"}
+]

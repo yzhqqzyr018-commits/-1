@@ -53,6 +53,12 @@
 			},
 			'up': {
 				value: new THREE.Vector3( 0, 1, 0 )
+			},
+			'skyExposure': {
+				value: 1
+			},
+			'skyTint': {
+				value: new THREE.Vector3( 1, 1, 1 )
 			}
 		},
 		vertexShader:
@@ -139,6 +145,8 @@
 		varying float vSunE;
 
 		uniform float mieDirectionalG;
+		uniform float skyExposure;
+		uniform vec3 skyTint;
 		uniform vec3 up;
 
 		const vec3 cameraPos = vec3( 0.0, 0.0, 0.0 );
@@ -206,9 +214,10 @@
 			float sundisk = smoothstep( sunAngularDiameterCos, sunAngularDiameterCos + 0.00002, cosTheta );
 			L0 += ( vSunE * 19000.0 * Fex ) * sundisk;
 
-			vec3 texColor = ( Lin + L0 ) * 0.04 + vec3( 0.0, 0.0003, 0.00075 );
+			vec3 texColor = ( ( Lin + L0 ) * 0.04 + vec3( 0.0, 0.0003, 0.00075 ) ) * skyExposure; // W4: skyExposure uniform
 
 			vec3 retColor = pow( texColor, vec3( 1.0 / ( 1.2 + ( 1.2 * vSunfade ) ) ) );
+			retColor *= mix( vec3( 1.0 ), skyTint, clamp( direction.y * 1.5, 0.0, 1.0 ) ); // W4: deeper zenith
 
 			gl_FragColor = vec4( retColor, 1.0 );
 

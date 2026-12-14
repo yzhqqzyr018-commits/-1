@@ -1,0 +1,23 @@
+[
+  {"waitFor": "window.cityReady&&window.parkReady&&window.RIDER&&RIDER.ready", "timeout": 180000, "required": true},
+  {"click": "#go"},
+  {"wait": 800},
+  {"eval": "teleport('city')"},
+  {"waitFor": "CAMERA.index.ready", "timeout": 90000},
+  {"wait": 1500},
+  {"shot": "k0-start"},
+  {"eval": "window.__ap=(()=>{const R=CITY.route,N=R.length;GAME.hook('prestep',()=>{if(!window.__apOn)return;let b=1e9,bi=0;for(let j=0;j<N;j++){const d=Math.hypot(R[j][0]-S.x,R[j][1]-S.z);if(d<b){b=d;bi=j}}const t=R[(bi+3)%N];const w=Math.atan2(t[0]-S.x,t[1]-S.z);let d=w-S.h;d=Math.atan2(Math.sin(d),Math.cos(d));k.l=d>.08?1:0;k.r=d<-.08?1:0;k.t=1},5);window.__bad=0;window.__n=0;GAME.hook('frame',()=>{if(window.__apOn&&S.crash<=0&&S.v>3&&(GAME.time*3|0)!==window.__vt){window.__vt=GAME.time*3|0;const v=CAMERA.visible(true);window.__n++;if(v.occluded||!v.inFrame)window.__bad++}},99);return 1})()"},
+  {"eval": "window.__apOn=1"},
+  {"wait": 4000},
+  {"shot": "k1"},
+  {"wait": 4000},
+  {"shot": "k2"},
+  {"wait": 4000},
+  {"shot": "k3"},
+  {"wait": 4000},
+  {"shot": "k4"},
+  {"wait": 4000},
+  {"shot": "k5"},
+  {"eval": "window.__apOn=0;k.t=k.l=k.r=0;JSON.stringify({samples:window.__n,blocked:window.__bad})"},
+  {"assert": "window.__n>4 && window.__bad/window.__n < .2", "msg": "rider visible and unoccluded in >80% of city samples"}
+]
