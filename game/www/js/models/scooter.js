@@ -58,8 +58,8 @@ const W3RIG = (function () {
   function skeleton(s) {
     const root = group('scooter'), zF = s.wheelbase / 2, zR = -s.wheelbase / 2, rake = s.rake, ca = Math.cos(rake), sa = Math.sin(rake);
     const deck = group('part:deck', root);
-    let rearParent = root, suspR = null;
-    if (s.suspR) { suspR = group('part:suspR', root, 0, s.suspR.y, s.suspR.z); rearParent = suspR; }
+    let rearParent = deck, suspR = null;   /* rear wheel lives UNDER the deck pivot: a tailwhip (deck swings about the stem axis) carries it along */
+    if (s.suspR) { suspR = group('part:suspR', deck, 0, s.suspR.y, s.suspR.z); rearParent = suspR; }
     const wheelR = group('part:wheelR', rearParent); wheelR.position.set(0, s.rR, zR); if (suspR) wheelR.position.sub(suspR.position);
     /* steering axis through the front axle, raked back */
     const tHead = (s.headY - s.rF) / ca, H = new T.Vector3(0, s.rF + ca * tHead, zF - sa * tHead);
@@ -188,22 +188,43 @@ const CLASSIC = (function () {
   }
   /* v3.0: the v2.9 GLB carries a real-world operator brand (stem, deck, safety guide, QR). Replace those four
      textures with the game's own E-SCOOTER PARK branding once their image has loaded (original GLB untouched). */
+  function honeycomb(W, H) { /* procedural amber micro-prismatic reflector (replaces the stock photo of the v2.9 GLB) */
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+    x.fillStyle = '#f4a000'; x.fillRect(0, 0, W, H);
+    const r = W / 38, hh = r * Math.sqrt(3) / 2; let rnd = 4242;
+    for (let row = -1, y = 0; y < H + r * 2; row++, y += r * 1.5) for (let cx = (row & 1) ? hh : 0; cx < W + r * 2; cx += hh * 2) {
+      rnd = (rnd * 1103515245 + 12345) & 0x7fffffff; const g = 150 + ((rnd >> 12) & 31);
+      x.beginPath(); for (let k = 0; k < 6; k++) { const an = PI / 6 + k * PI / 3; x.lineTo(cx + Math.cos(an) * r * .86, y + Math.sin(an) * r * .86); } x.closePath();
+      const gr = x.createLinearGradient(cx, y - r, cx, y + r); gr.addColorStop(0, 'rgb(255,' + (g + 25) + ',20)'); gr.addColorStop(1, 'rgb(190,' + (g - 40) + ',0)');
+      x.fillStyle = gr; x.fill(); x.lineWidth = r * .1; x.strokeStyle = '#ffd24a'; x.stroke();
+    }
+    return cv;
+  }
   function rebrand(mat) {
     const tex = mat.map; if (!tex || tex.__w3brand || mat.emissiveMap) return;
     tex.__w3brand = true; let tries = 0;
     (function go() {
       const img = tex.image; if (!img || !img.width) { if (++tries < 160) setTimeout(go, 250); return; }
       const ow = img.width, k = Math.min(1, 1024 / Math.max(img.width, img.height)), W = Math.max(8, img.width * k | 0), H = Math.max(8, img.height * k | 0);
-      /* material/texture names are stripped in the optimised GLB: identify the four branded maps by size + content */
+      /* 1) match by texture / material NAME (loader keeps names: 'Guide','QR','Floor','frame', stock reflector '360_F_...'); 2) fall back to size + content */
+      const nm = ((tex.name || '') + ' ' + (mat.name || '')).toLowerCase();
       let paint = null;
+      if (/\bqr\b/.test(nm)) paint = 'qr';
+      else if (/\bfloor\b/.test(nm)) paint = 'floor';
+      else if (/\bguide\b/.test(nm)) paint = 'guide';
+      else if (/\bframe\b/.test(nm) || /\bblue\b/.test(nm)) paint = 'frame';
+      else if (/^360_f_|reflector/.test(nm)) paint = 'reflector';
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'); x.drawImage(img, 0, 0, W, H);
-      try {
+      if (!paint) try {
         if (ow === 300) paint = 'qr';
-        else if (ow === 4000) paint = 'floor';
-        else if (ow === 3000) { const d = x.getImageData(W * .53 | 0, H * .38 | 0, W * .11 | 0, H * .03 | 0).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 170 && d[i + 1] > 170 && d[i + 2] > 170) n++; if (n > 30) paint = 'guide'; }
-        else if (ow === 1024) { const d = x.getImageData(W * .8 | 0, H * .3 | 0, 1, 1).data; if (d[0] < 40 && d[1] > 150 && d[2] > 110 && d[2] < 180) paint = 'frame'; }
+        else if (ow === 4000 || ow === 1024 || ow === 3000) {
+          const g = x.getImageData(W * .53 | 0, H * .38 | 0, W * .11 | 0, H * .03 | 0).data; let n = 0; for (let i = 0; i < g.length; i += 4) if (g[i] > 170 && g[i + 1] > 170 && g[i + 2] > 170) n++;
+          const f = x.getImageData(W * .8 | 0, H * .3 | 0, 1, 1).data, fl = x.getImageData(W * .51 | 0, H * .69 | 0, W * .02 | 0, H * .06 | 0).data; let nf = 0; for (let i = 0; i < fl.length; i += 4) if (fl[i] > 170) nf++;
+          if (f[0] < 40 && f[1] > 150 && f[2] > 110 && f[2] < 180) paint = 'frame'; else if (n > 30) paint = 'guide'; else if (nf > 8) paint = 'floor';
+        }
       } catch (e) { }
       if (!paint) return;
+      if (paint === 'reflector') { tex.image = honeycomb(512, 332); tex.needsUpdate = true; return; }
       const F = 'bold {s}px Rubik,Arial,sans-serif', vtext = (t, cx, cy, px, col) => { x.save(); x.translate(cx * W, cy * H); x.rotate(-PI / 2); x.fillStyle = col; x.font = F.replace('{s}', px); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 0, 0); x.restore(); };
       const htext = (t, cx, cy, px, col) => { x.fillStyle = col; x.font = F.replace('{s}', px); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, cx * W, cy * H); };
       if (paint === 'frame') { x.fillStyle = '#00b590'; x.fillRect(0, 0, W, H); vtext('ESP', .283, .745, 215 * W / 1024, '#0d1560'); htext('E-SCOOTER PARK', .27, .03, 26 * W / 1024, '#0d1560'); }
@@ -265,13 +286,16 @@ const CLASSIC = (function () {
     }
     return { F, R };
   }
+  const bakeable = m => !m.map && !m.emissiveMap && !m.normalMap && !m.roughnessMap && !m.metalnessMap && !m.aoMap && !m.transparent && m.opacity >= .999 && m.emissive.getHex() === 0 && !m.alphaTest && m.color;   /* the GLB marks every material double-sided: baked into a double-sided clone of the uber material */
+  let classicUber = null;
+  function uber2() { if (classicUber) return classicUber; const u = SKIT.material(); classicUber = u.clone(); classicUber.onBeforeCompile = u.onBeforeCompile; classicUber.customProgramCacheKey = () => 'w03-uber-1-ds'; classicUber.side = T.DoubleSide; classicUber.name = 'W3.classicUber'; return classicUber; }
   function build(model) {
     const { w, meshes, comps } = analyse(model), { F, R } = classify(comps);
     /* feet / grips measured on the model: deck top = highest deck component top between the wheels */
     let deckTop = 0; for (const C of comps) if (C.part === 'deck' && C.c[2] > R.z + .2 && C.c[2] < F.z - .25 && C.b[4] < .45) deckTop = Math.max(deckTop, C.b[4]);
     let barY = 0, barZ = 0, barW = 0; for (const C of comps) if (C.part === 'bar' && (C.b[3] - C.b[0]) > barW) { barW = C.b[3] - C.b[0]; barY = (C.b[1] + C.b[4]) / 2; barZ = (C.b[2] + C.b[5]) / 2; }
     const root = W3RIG.group('scooter'), G = W3RIG.group, ca = Math.cos(RAKE), sa = Math.sin(RAKE);
-    const deck = G('part:deck', root), wheelR = G('part:wheelR', root, 0, R.y, R.z);
+    const deck = G('part:deck', root), wheelR = G('part:wheelR', deck, 0, R.y, R.z);
     const headY = .6, tH = (headY - F.y) / ca, mount = G('steerMount', root, 0, F.y + ca * tH, F.z - sa * tH); mount.rotation.x = -RAKE;
     const steer = G('part:steer', mount), forkF = G('part:forkF', steer, 0, (.45 - headY) / ca, 0);
     root.updateMatrixWorld(true);
@@ -289,9 +313,10 @@ const CLASSIC = (function () {
       const g = mesh.geometry, d = mesh.userData.w3, pa = g.attributes.position, na = g.attributes.normal, ua = g.attributes.uv, mat = mesh.material;
       const remap = {}, mats = {};
       for (let t = 0; t < d.nt; t++) {
-        const part = comps[d.triComp[t]].part, key = part + '|' + mat.uuid;
+        const part = comps[d.triComp[t]].part, bake = bakeable(mat), key = part + '|' + (bake ? 'uber' : mat.uuid);
         let bk = buckets.get(key);
-        if (!bk) { bk = { part, mat, pos: [], nrm: [], uv: [], idx: [] }; buckets.set(key, bk); }
+        if (!bk) { bk = { part, mat: bake ? uber2() : mat, bake, pos: [], nrm: [], uv: [], idx: [], col: [], pbr: [] }; buckets.set(key, bk); }
+        if (bake) { /* plain (untextured, opaque, non-emissive) materials are baked into the uber material as vertex colour + pbr -> one draw call per part */ }
         let rm = remap[key]; if (!rm) { rm = remap[key] = new Int32Array(pa.count).fill(-1); }
         let mm = mats[part]; if (!mm) { const m4 = new T.Matrix4().multiplyMatrices(inv[part], mesh.matrixWorld); mm = mats[part] = [m4, new T.Matrix3().getNormalMatrix(m4)]; }
         _m.copy(mm[0]); _nm.copy(mm[1]);
@@ -301,7 +326,8 @@ const CLASSIC = (function () {
             rm[s] = bk.pos.length / 3;
             _v.fromBufferAttribute(pa, s).applyMatrix4(_m); bk.pos.push(_v.x, _v.y, _v.z);
             if (na) { _n.fromBufferAttribute(na, s).applyMatrix3(_nm).normalize(); bk.nrm.push(_n.x, _n.y, _n.z); } else bk.nrm.push(0, 1, 0);
-            if (ua) bk.uv.push(ua.getX(s), ua.getY(s)); else bk.uv.push(0, 0);
+            if (bk.bake) { bk.uv.push(.125, .875); bk.col.push(mat.color.r, mat.color.g, mat.color.b); bk.pbr.push(Math.round(Math.min(1, mat.roughness) * 255), Math.round(Math.min(1, mat.metalness) * 255), 0); }
+            else if (ua) bk.uv.push(ua.getX(s), ua.getY(s)); else bk.uv.push(0, 0);
           }
           bk.idx.push(rm[s]);
         }
@@ -312,7 +338,8 @@ const CLASSIC = (function () {
       const geo = new T.BufferGeometry(), nv = bk.pos.length / 3;
       geo.setAttribute('position', new T.Float32BufferAttribute(bk.pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(bk.nrm, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(bk.uv, 2));
       geo.setIndex(nv > 65535 ? new T.Uint32BufferAttribute(bk.idx, 1) : new T.Uint16BufferAttribute(bk.idx, 1)); geo.computeBoundingSphere();
-      const m = bk.mat; if (!m.userData.w3env) { m.userData.w3env = true; if (!m.envMap) { m.envMap = env; m.envMapIntensity = .85; m.needsUpdate = true; } rebrand(m); capTexture(m.map, 1024); capTexture(m.emissiveMap, 1024); }
+      if (bk.bake) { geo.setAttribute('color', new T.Float32BufferAttribute(bk.col, 3)); geo.setAttribute('pbr', new T.BufferAttribute(new Uint8Array(bk.pbr), 3, true)); geo.setAttribute('sel', new T.BufferAttribute(new Uint8Array(nv * 3), 3, true)); geo.setAttribute('duv', new T.BufferAttribute(new Float32Array(nv * 2), 2)); }
+      const m = bk.mat; if (!bk.bake && !m.userData.w3env) { m.userData.w3env = true; if (!m.envMap) { m.envMap = env; m.envMapIntensity = .85; m.needsUpdate = true; } rebrand(m); capTexture(m.map, 1024); capTexture(m.emissiveMap, 1024); }
       const mesh = new T.Mesh(geo, m); mesh.name = 'classic.' + bk.part; mesh.castShadow = true; mesh.receiveShadow = true;
       groups[bk.part].add(mesh);
     }
@@ -329,7 +356,7 @@ const CLASSIC = (function () {
 let importedScooter = null;          /* the player's classic instance (v2.9 global name kept) */
 window.SCOOTERS = (function () {
   'use strict';
-  const IDS = ['classic', 'blaze', 'volt', 'atlas', 'phantom'];
+  const IDS = ['classic', 'blaze', 'volt', 'atlas', 'phantom', 'pro'];
   const templates = {}, paintCache = {}, playerModels = {};
   let classicTpl = null;
   const norm = id => IDS.includes(id) ? id : 'classic';

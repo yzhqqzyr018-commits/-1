@@ -32,8 +32,8 @@
   const plane = (w, h) => new T.PlaneGeometry(w, h);
 
   /* assemble: skeleton + one mesh per part built from the Part lists */
-  function assemble(id, s, fill) {
-    const root = R.skeleton(s), c = ctx(s); root.updateMatrixWorld(true);
+  function assemble(id, s, fill, post) {
+    const root = R.skeleton(s), c = ctx(s); if (post) post(root, c); root.updateMatrixWorld(true);
     const parts = root.userData.parts, P = {};
     for (const k of R.PART_KEYS) if (parts[k]) P[k] = new K.Part(id + '.' + k);
     fill(P, c, root);
@@ -130,8 +130,8 @@
   /* ============================================================== BLAZE X - sporty: red/black, USD fork, discs, low bars */
   D.blaze = function () {
     const s = { wheelbase: 1.12, rF: .165, rR: .165, headY: .6, rake: .23, barY: 1.37, barZoff: 0, deckTop: .27, footF: .15, footR: -.2, gripX: .235, susp: true, suspR: null, forkY: -.07 };
-    const red = SW(0xd8231a, .3, .15, { paint: 1 }), red2 = SW(0xff5a1f, .35, .2, { paint: 2 }), blk = C.plastic, car = C.carbon, hot = SW(0xff3d22, .3, .2, { e: .55 });
-    const rimSw = SW(0x16171a, .3, .85, { d: 'brush', ds: .1 }), spring = SW(0xff3d22, .35, .6);
+    const red = SW(0xee3322, .32, .15, { paint: 1 }), red2 = SW(0xff5a1f, .35, .2, { paint: 2 }), blk = C.plastic, car = C.carbon, hot = SW(0xff3d22, .3, .2, { e: .55 });
+    const rimSw = SW(0x2e3036, .32, .85, { d: 'brush', ds: .1 }), spring = SW(0xff3d22, .35, .6);
     return assemble('blaze', s, (P, c) => {
       const PD = P.deck, PS = P.steer, PB = P.bar, PF = P.forkF;
       /* ---- deck */
@@ -190,7 +190,7 @@
     const rimSw = SW(0xd9dde0, .28, .9, { d: 'brush', ds: .1 });
     return assemble('volt', s, (P, c) => {
       const PD = P.deck, PS = P.steer, PB = P.bar, PF = P.forkF;
-      deck(PD, { top: s.deckTop, zf: .46, zr: -.46, wf: .17, wr: .21, body: SW(0xdfe5e5, .4, .05, { paint: 1 }), rail: teal, tape: SW(0x232629, .96, 0, { d: 'grip', ds: .09 }), th: .045, rr: .07, pod: { w: .15, h: .085, l: .5, z: .02, sw: body, sw2: teal } });
+      deck(PD, { top: s.deckTop, zf: .46, zr: -.46, wf: .17, wr: .21, body: SW(0xdfe5e5, .4, .05, { paint: 1 }), rail: teal, tape: SW(0x3a3d41, .96, 0, { d: 'grip', ds: .09 }), th: .045, rr: .07, pod: { w: .15, h: .085, l: .5, z: .02, sw: body, sw2: teal } });
       /* sloping neck */
       PD.add(K.side([[.38, s.deckTop - .04], [.56, s.deckTop - .02], [c.zAt(.7) + .025, .72], [c.zAt(.7) - .08, .74], [.33, s.deckTop + .03]], .12, .012, 0), body, 0, 0, 0);
       PD.add(K.rbox(.12, .02, .2, .01, .005), teal, 0, s.deckTop - .005, .31);
@@ -236,11 +236,11 @@
   /* ============================================================== ATLAS - off-road: fat knobbies, dual suspension, orange/olive */
   D.atlas = function () {
     const s = { wheelbase: 1.2, rF: .225, rR: .225, headY: .72, rake: .3, barY: 1.52, barZoff: 0, deckTop: .37, footF: .16, footR: -.24, gripX: .27, susp: true, suspR: { y: .36, z: -.3 }, forkY: -.08 };
-    const olive = SW(0x4b5a2a, .55, .1, { paint: 1 }), org = SW(0xff8a1c, .4, .2, { paint: 2 }), blk = C.plasticMatte, gold = SW(0xd9b24a, .25, .95);
+    const olive = SW(0x6a7d33, .55, .1, { paint: 1 }), org = SW(0xff8a1c, .4, .2, { paint: 2 }), blk = C.plasticMatte, gold = SW(0xd9b24a, .25, .95);
     const rimSw = SW(0xff8a1c, .35, .85, { paint: 2 }), spring = SW(0xff8a1c, .35, .6, { paint: 2 });
     return assemble('atlas', s, (P, c) => {
       const PD = P.deck, PS = P.steer, PB = P.bar, PF = P.forkF;
-      deck(PD, { top: s.deckTop, zf: .46, zr: -.34, wf: .2, wr: .24, body: olive, rail: C.aluDark, tape: SW(0x1d1f1b, .97, 0, { d: 'grip', ds: .07 }), th: .05, rr: .05, pod: { w: .17, h: .1, l: .46, z: .0, sw: C.aluDark, sw2: org } });
+      deck(PD, { top: s.deckTop, zf: .46, zr: -.34, wf: .2, wr: .24, body: olive, rail: C.aluDark, tape: SW(0x33362f, .97, 0, { d: 'grip', ds: .07 }), th: .05, rr: .05, pod: { w: .17, h: .1, l: .46, z: .0, sw: C.aluDark, sw2: org } });
       /* skid plate + rails */
       PD.add(K.rbox(.2, .014, .5, .01, .005), C.alu, 0, s.deckTop - .185, .0);
       PD.add(K.side([[.38, s.deckTop - .05], [.56, s.deckTop - .04], [c.zAt(.8) + .03, .8], [c.zAt(.8) - .09, .82], [.34, s.deckTop + .03]], .13, .012, 0), olive, 0, 0, 0);
@@ -288,7 +288,7 @@
       P.suspR.add(K.rbox(.2, .016, .1, .008, .004), olive, 0, s.rR + .17, c.zR + .02, .15, 0, 0);               /* arm cross-member */
       P.suspR.add(K.rbox(.026, .06, .05, .01, .005), org, .075, ax[1] + .02, ax[2] + .035, 0, 0, 0);
       /* ---- wheels */
-      const w = { R: s.rF, w: .1, r0: .122, rim: SW(0x1b1c1e, .4, .85, { d: 'brush', ds: .1 }), style: 'spokes', n: 8, spokeW: .017, twin: .012, hub: .05, knobs: 22, kn: { h: .016, w: .028, l: .03 }, hubCap: org, rotor: .1, rotorX: .05, holes: 16, petal: 6, seg: 52 };
+      const w = { R: s.rF, w: .1, r0: .122, rim: SW(0x32343a, .42, .85, { d: 'brush', ds: .1 }), style: 'spokes', n: 8, spokeW: .017, twin: .012, hub: .05, knobs: 22, kn: { h: .016, w: .028, l: .03 }, hubCap: org, rotor: .1, rotorX: .05, holes: 16, petal: 6, seg: 52 };
       wheel(P.wheelF, s.rF, c.zF, w);
       wheel(P.wheelR, s.rR, c.zR, Object.assign({}, w, { rotor: .095 }));
       P.wheelF.add(K.rimDisc(.123, .028, { seg: 36 }), rimSw, .0, s.rF, c.zF);
@@ -298,11 +298,11 @@
   /* ============================================================== PHANTOM - premium: carbon twill, single-sided arms, LED rings */
   D.phantom = function () {
     const s = { wheelbase: 1.14, rF: .175, rR: .175, headY: .62, rake: .25, barY: 1.42, barZoff: 0, deckTop: .26, footF: .13, footR: -.22, gripX: .235, susp: false, suspR: null, forkY: -.06 };
-    const car = SW(0x25272c, .2, .3, { d: 'carbon', ds: .042, paint: 1 }), blk = SW(0x07080a, .18, .35), cy = SW(0x46f0ff, .25, 0, { e: 1.8, paint: 2 }), titan = SW(0x6b7078, .25, .95, { d: 'brush', ds: .08 });
-    const rimSw = SW(0x2a2c31, .22, .35, { d: 'carbon', ds: .04 });
+    const car = SW(0x363941, .22, .3, { d: 'carbon', ds: .042, paint: 1 }), blk = SW(0x1a1c21, .2, .35), cy = SW(0x46f0ff, .25, 0, { e: 1.8, paint: 2 }), titan = SW(0x6b7078, .25, .95, { d: 'brush', ds: .08 });
+    const rimSw = SW(0x3b3e46, .24, .35, { d: 'carbon', ds: .04 });
     return assemble('phantom', s, (P, c) => {
       const PD = P.deck, PS = P.steer, PB = P.bar, PF = P.forkF;
-      deck(PD, { top: s.deckTop, zf: .44, zr: -.41, wf: .13, wr: .21, body: car, rail: blk, tape: SW(0x111214, .96, 0, { d: 'grip', ds: .08 }), th: .03, rr: .07, pod: { w: .12, h: .06, l: .5, z: .03, sw: blk, sw2: blk } });
+      deck(PD, { top: s.deckTop, zf: .44, zr: -.41, wf: .13, wr: .21, body: car, rail: blk, tape: SW(0x25272b, .96, 0, { d: 'grip', ds: .08 }), th: .03, rr: .07, pod: { w: .12, h: .06, l: .5, z: .03, sw: blk, sw2: blk } });
       ledStrip(PD, cy, s.deckTop - .045, -.28, .32, .108);
       PD.add(K.rbox(.1, .004, .5, .002, .001), cy, 0, s.deckTop - .0925, .03);                                       /* underglow */
       PD.add(K.side([[.36, s.deckTop - .03], [.5, s.deckTop - .03], [c.zAt(.66) + .02, .7], [c.zAt(.66) - .07, .72], [.3, s.deckTop + .02]], .09, .01, 0), car, 0, 0, 0);
@@ -341,6 +341,78 @@
       const w = { R: s.rF, w: .066, r0: .12, grooves: 2, rim: rimSw, style: 'disc', dish: .01, ring: cy, hubCap: titan, rotor: .088, rotorX: -.04, holes: 12, petal: 10 };
       wheel(P.wheelF, s.rF, c.zF, w);
       wheel(P.wheelR, s.rR, c.zR, Object.assign({}, w, { rotorX: .036 }));
+    });
+  };
+
+  /* ============================================================== ESP PRO STUNT (id 'pro') - electric stunt scooter
+     Node contract (differs from the street scooters in ONE way: the DECK pivot sits ON the headtube axis, so a tailwhip is a plain rotation):
+       root
+        |- part:deck   pivot = point on the headtube axis (mount height), rest rotation.x = -rake  => local +Y IS the headtube axis.
+        |     Tailwhip:  deck.quaternion = restQ * Ry(angle)  (rotate about local Y; carries the rear wheel, anchors footF/footR, battery, motor).
+        |     |- part:wheelR   (hub, spins on local X)             |- anchor:footF / anchor:footR
+        |- steerMount (rake)  >  part:steer (headtube axis, local +Y; rotation.y = steer / BARSPIN: carries bar + fork + front wheel)
+        |     |- part:bar  (T-bar: tube + grips + bar ends, world-aligned)   |- anchor:gripL / anchor:gripR
+        |     |- part:forkF (fork legs + crown)  >  part:wheelF (hub, spins on local X)
+     userData: wheelRadius .055, headAxis = {point (root space), rake}, stunt = true, tailwhipNode = 'deck', barspinNode = 'steer'. */
+  D.pro = function () {
+    const s = { wheelbase: .6, rF: .055, rR: .055, headY: .24, rake: .14, barY: .84, barZoff: 0, deckTop: .115, footF: .12, footR: -.08, gripX: .2, susp: false, suspR: null, forkY: -.05 };
+    const deckBlk = SW(0x2a2c30, .82, .08), tape = SW(0x3a3d41, .97, 0, { d: 'grip', ds: .05 }), sat = SW(0x2d2f35, .4, .85, { d: 'brush', ds: .08 }), gripSw = SW(0x26272a, .92, 0),
+      teal = SW(0x19d1bd, .3, .15), tealE = SW(0x19d1bd, .3, 0, { e: .6 }), urethane = SW(0x30343a, .55, 0), led = SW(0x6ffff0, .3, 0, { e: 1.6 }), metal = SW(0x555a62, .35, .9, { d: 'brush', ds: .06 });
+    return assemble('pro', s, (P, c) => {
+      const PD = P.deck, PS = P.steer, PB = P.bar, PF = P.forkF, top = s.deckTop, tHT = c.tAt(.28);
+      /* ---- deck: narrow 12 x 51 cm plate + grip tape, slim battery pod, integrated headtube + gusset */
+      PD.add(K.plan(deckShape(.27, -.24, .12, .12, .035), .03, .005), deckBlk, 0, top - .021, 0);
+      PD.add(K.plan(deckShape(.245, -.225, .105, .105, .03), .006, .002), tape, 0, top - .003, 0);
+      for (const sx of [-1, 1]) PD.add(K.rbox(.01, .036, .5, .004, .002), deckBlk, sx * .06, top - .024, .015);
+      PD.add(K.rbox(.07, .024, .3, .012, .006), SW(0x1c1e22, .6, .3), 0, top - .048, .0);                              /* slim battery under the deck */
+      PD.add(K.rbox(.074, .005, .3, .002, .001), led, 0, top - .0615, .0);                                              /* thin LED strip under the battery */
+      ledStrip(PD, led, top - .036, -.2, .22, .0612);
+      PD.add(K.rbox(.06, .016, .05, .006, .003), SW(0x1c1e22, .6, .3), 0, top - .035, -.2);                              /* controller */
+      PD.add(plane(.07, .012), SW(0xffffff, .3, 0, { uv: 'badge_phantom', e: .3 }), 0, top + .0005, -.17, -PI / 2, 0, 0);
+      /* integrated headtube + gusset */
+      Ax(c, PD, K.cyl(.0235, .0235, .17, 20), sat, 0, tHT, 0);
+      Ax(c, PD, K.cyl(.027, .027, .012, 20), metal, 0, tHT + .088, 0); Ax(c, PD, K.cyl(.027, .027, .012, 20), metal, 0, tHT - .088, 0);
+      PD.add(K.side([[.2, top - .033], [c.zAt(.115) + .004, top - .033], [c.zAt(.2) + .03, .2], [c.zAt(.2) - .012, .22], [.215, top]], .045, .008, 0), deckBlk, 0, 0, 0);
+      /* rear: dropout plates, flex fender, small hub motor */
+      for (const sx of [-1, 1]) PD.add(K.rbox(.008, .05, .105, .006, .003), sat, sx * .0235, s.rR + .004, c.zR + .05, -.15, 0, 0);
+      PD.add(K.fender(s.rR + .008, .034, .25, 2.2, .004, .8, 24, 6), sat, 0, s.rR, c.zR);
+      PD.add(K.rbox(.04, .006, .02, .003, .0015), SW(0xff2a1a, .25, 0, { e: 1.4 }), 0, top - .018, -.245);
+      /* ---- steer: collar + one-piece satin T-bar post (bar part carries the cross tube) */
+      const tBar = c.tAt(s.barY);
+      Ax(c, PS, K.cyl(.0235, .0235, .035, 20), metal, 0, tHT + .125, 0);                                          /* compact clamp collar */
+      for (const sx of [-1, 1]) Ax(c, PS, K.cylX(.0045, .02, 8), SW(0x9aa0a8, .3, .95), sx * .027, tHT + .125, .0, 0, 0, 0);
+      Ax(c, PS, K.cyl(.0145, .0145, tBar - tHT - .05, 18), sat, 0, (tBar + tHT + .05) / 2, 0);
+      Ax(c, PS, K.cyl(.0145, .0145, .17, 18), sat, 0, tHT, 0);                                                    /* steerer inside the headtube */
+      /* ---- bar: T-bar cross tube (one piece with the post), black grips, bar ends */
+      const by = s.barY, bz = c.zAt(by), hw = .265;
+      PB.add(K.cylX(.0125, hw * 2 - .02, 16), sat, 0, by, bz);
+      PB.add(K.rbox(.05, .03, .036, .012, .006), sat, 0, by, bz);                                                 /* T junction */
+      for (const sx of [-1, 1]) {
+        PB.add(K.cylX(.0185, .13, 16), gripSw, sx * s.gripX, by, bz);                                              /* grip */
+        PB.add(K.cylX(.016, .014, 14), teal, sx * (hw - .003), by, bz);                                            /* bar end (teal accent) */
+        PB.add(K.cylX(.015, .01, 14), metal, sx * (s.gripX - .075), by, bz);                                       /* lock ring */
+        PB.add(K.sphere(.0125, 10, 8), sat, sx * (hw - .002), by, bz);
+      }
+      /* ---- fork: two slim legs + crown, dropouts */
+      const tCrown = .12;
+      Ax(c, PF, K.rbox(.07, .016, .03, .01, .005), sat, 0, tCrown, 0);
+      for (const sx of [-1, 1]) { leg(PF, c, sat, sx * .0235, .0, tCrown, .0085, .0095); Ax(c, PF, K.rbox(.008, .028, .03, .004, .002), metal, sx * .0235, .0, 0); }
+      Ax(c, PF, K.cyl(.0185, .0185, .03, 16), metal, 0, tCrown + .016, 0);
+      /* ---- wheels: 110 mm solid-core, teal cores */
+      const wheel110 = (Pw, y, z, motor) => {
+        Pw.add(K.tire(.055, .03, .04, { grooves: 0, seg: 40 }), urethane, 0, y, z);
+        Pw.add(K.rimSpokes(.043, .026, 6, { seg: 40, spokeW: .013, spokeT: .02, hub: .014 }), teal, 0, y, z);
+        Pw.add(K.cylX(.0095, .054, 12), metal, 0, y, z);
+        if (motor) { for (const sx of [-1, 1]) Pw.add(K.cylX(.03, .01, 18), SW(0x24262b, .45, .8), sx * .02, y, z); Pw.add(K.cylX(.0295, .002, 18), tealE, .0255, y, z); }
+      };
+      wheel110(P.wheelF, s.rF, c.zF, false); wheel110(P.wheelR, s.rR, c.zR, true);
+    }, (root, c) => {
+      /* deck pivot ON the headtube axis (see node contract above): re-express the deck's children in that frame */
+      const mount = root.getObjectByName('steerMount'), deck = root.userData.parts.deck;
+      deck.position.copy(mount.position); deck.rotation.set(-c.rake, 0, 0); deck.updateMatrixWorld(true);
+      const inv = new T.Matrix4().copy(deck.matrixWorld).invert();
+      for (const ch of deck.children) { ch.position.applyMatrix4(inv); }
+      root.userData.headAxis = { point: { x: mount.position.x, y: mount.position.y, z: mount.position.z }, rake: c.rake }; root.userData.stunt = true; root.userData.tailwhipNode = 'part:deck'; root.userData.barspinNode = 'part:steer';
     });
   };
 })();

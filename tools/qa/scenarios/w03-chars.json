@@ -1,0 +1,68 @@
+[
+{
+"waitFor": "window.cityReady && window.parkReady && window.RIDER && RIDER.ready",
+"timeout": 180000,
+"required": true
+},
+{
+"click": "#go"
+},
+{
+"wait": 800
+},
+{
+"eval": "teleport('park')"
+},
+{
+"wait": 1500
+},
+{
+"eval": "document.querySelectorAll('#A,#D,#S,#K,#J,#M,#C,#T,#MB,#P,#W,#toast').forEach(e=>e.style.visibility='hidden'); window.__line=[]; for(let i=0;i<8;i++){const c=CHARACTERS.create({seed:11+i*5}); c.position.set(S.x+Math.sin(S.h)*6+Math.cos(S.h)*(i-3.5)*.8, S.y, S.z+Math.cos(S.h)*6-Math.sin(S.h)*(i-3.5)*.8); c.rotation.y=S.h+PI; sc.add(c); __line.push(c);} const n=RIDER.createNPC({seed:7}); n.position.set(S.x+Math.sin(S.h)*4.2, S.y, S.z+Math.cos(S.h)*4.2); n.rotation.y=S.h+PI*.8; sc.add(n); __line.push(n); ANIM.qaCam={yaw:0,dist:-1,h:1.5,look:1.3,lx:Math.sin(S.h)*6,lz:Math.cos(S.h)*6,fov:42}; RIDER.model.visible=false; JSON.stringify(__line.map(c=>c.userData.tris))"
+},
+{
+"wait": 1500
+},
+{
+"shot": "lineup"
+},
+{
+"assert": "__line.every(c=>c.userData.tris<1500&&Object.keys(c.userData.joints).length===17&&c.children.filter(x=>x.isMesh).length===1)",
+"msg": "characters: <1.5k tris, 17 bones, 1 mesh"
+},
+{
+"eval": "ANIM.qaCam={yaw:0,dist:-1,h:1.45,look:1.4,lx:Math.sin(S.h)*4.2,lz:Math.cos(S.h)*4.2,fov:30}; 1"
+},
+{
+"wait": 1200
+},
+{
+"shot": "npc-rider"
+},
+{
+"eval": "__line.forEach(c=>sc.remove(c)); ANIM.qaCam=null; RIDER.model.visible=true; teleport('city')"
+},
+{
+"wait": 5000
+},
+{
+"eval": "(()=>{let best=null,bd=1e9;ANIM.peds.forEach(p=>{if(!p.vis)return;const d=Math.hypot(p.x-S.x,p.z-S.z);if(d<bd){bd=d;best=p}});window.__ped=best;return best?best.id+' d='+bd.toFixed(1)+' visible='+ANIM.peds.filter(p=>p.vis).length:'none'})()"
+},
+{
+"stats": "city-peds"
+},
+{
+"eval": "window.__pc=1; GAME.hook('frame',()=>{const p=window.__ped; if(!p||!window.__pc) return; const o=p.obj; cam.position.set(o.position.x+Math.sin(p.h+1.0)*3.2, o.position.y+1.3, o.position.z+Math.cos(p.h+1.0)*3.2); cam.lookAt(o.position.x,o.position.y+.9,o.position.z); cam.fov=32; cam.updateProjectionMatrix();},45); document.querySelectorAll('#A,#D,#S,#K,#J,#M,#C,#T,#MB,#P,#W,#toast').forEach(e=>e.style.visibility='hidden'); 1"
+},
+{
+"wait": 2500
+},
+{
+"shot": "ped-walk1"
+},
+{
+"wait": 900
+},
+{
+"shot": "ped-walk2"
+}
+]
