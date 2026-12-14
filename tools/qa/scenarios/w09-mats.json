@@ -1,0 +1,6 @@
+[
+  {"waitFor": "window.MATS", "timeout": 60000, "required": true},
+  {"eval": "(()=>{const names=['ramp_wood','ramp_side','coping_steel','paint_red','concrete_plaza','stair_wood','steel_galv','fabric_banner','led_screen','pine_needles','rock_mountain','snow','grass_dry','water_lake'];const t0=performance.now();const d=document.createElement('canvas');d.width=1600;d.height=720;d.style.cssText='position:fixed;left:0;top:0;z-index:99999;background:#222';document.body.appendChild(d);const x=d.getContext('2d');let i=0,ms={};for(const n of names){const t=performance.now();const m=MATS.get(n);ms[n]=Math.round(performance.now()-t);const cx=(i%7)*228+6,cy=((i/7)|0)*360+6;const img=m.map&&m.map.image||m.emissiveMap&&m.emissiveMap.image;if(m.map){for(let a=0;a<2;a++)for(let b=0;b<2;b++)x.drawImage(m.map.image,cx+a*110,cy+b*110,110,110);}if(m.emissiveMap){x.drawImage(m.emissiveMap.image,cx,cy+230,220,110);}const nm=m.normalMap.image;x.drawImage(nm,cx,cy+228*(m.emissiveMap?0:1)+(m.emissiveMap?-9999:0),m.emissiveMap?0:110,m.emissiveMap?0:110);x.fillStyle='#fff';x.font='13px sans-serif';x.fillText(n,cx,cy+350);i++;}window.__matms=ms;return JSON.stringify({ms,bytes:MATS.texBytes(),total:Math.round(performance.now()-t0)})})()"},
+  {"wait": 500},
+  {"shot": "sheet"}
+]

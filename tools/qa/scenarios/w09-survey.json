@@ -1,0 +1,73 @@
+[
+{
+"waitFor": "window.cityReady&&window.parkReady",
+"timeout": 240000,
+"required": true
+},
+{
+"wait": 800
+},
+{
+"click": "#go"
+},
+{
+"wait": 1000
+},
+{
+"eval": "teleport('park')"
+},
+{
+"wait": 2500
+},
+{
+"eval": "if(!window.__w9h){window.__w9h=1;window.__o=[S.x,S.y,S.z];window.__cs=null;GAME.hook('frame',()=>{const c=window.__cs,o=window.__o;if(!c)return;cam.position.set(o[0]+c[0],o[1]+c[1],o[2]+c[2]);cam.lookAt(o[0]+c[3],o[1]+c[4],o[2]+c[5]);if(c[6]&&cam.fov!==c[6]){cam.fov=c[6];cam.updateProjectionMatrix();}},95);}JSON.stringify(window.__o)"
+},
+{
+"eval": "window.__cs=[0,22,-38,0,2,0,62];1"
+},
+{
+"wait": 1800
+},
+{
+"shot": "s1"
+},
+{
+"eval": "window.__cs=[40,14,20,0,2,0,62];1"
+},
+{
+"wait": 1800
+},
+{
+"shot": "s2"
+},
+{
+"eval": "window.__cs=[-40,10,30,10,1,0,62];1"
+},
+{
+"wait": 1800
+},
+{
+"shot": "s3"
+},
+{
+"eval": "window.__cs=[0,6,40,0,2,-10,62];1"
+},
+{
+"wait": 1800
+},
+{
+"shot": "s4"
+},
+{
+"eval": "window.__cs=[30,9,-30,-10,2,10,62];1"
+},
+{
+"wait": 1800
+},
+{
+"shot": "s5"
+},
+{
+"stats": "park"
+}
+]
