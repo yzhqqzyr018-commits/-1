@@ -1,0 +1,130 @@
+[
+{
+"waitFor": "window.cityReady && window.parkReady && window.RIDER && RIDER.ready && window.SCOOTERS && SCOOTERS.current && SCOOTERS.current !== SB",
+"timeout": 180000,
+"required": true
+},
+{
+"click": "#go"
+},
+{
+"wait": 600
+},
+{
+"eval": "(() => {\n  GAME.dynamicResolution = false; rn.setPixelRatio(1); rn.setSize(innerWidth, innerHeight, false);\n  const gx = 4000, gz = 4000, root = new THREE.Group(); root.name = 'W10_KIT'; sc.add(root);\n  const K = { root, gx, gz, parts: [], reg: { surfaces: 0, colliders: 0, rails: 0 }, phys: [] }; window.__kit = K;\n  const fm = PROPS.kit.mat('concrete_plaza').clone(); fm.map = fm.map.clone(); fm.map.repeat.set(400 / 3, 400 / 3); fm.map.needsUpdate = true; fm.color.setHex(0x8f8f8d);\n  const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), fm); floor.rotation.x = -Math.PI / 2; floor.position.set(gx, 0, gz); floor.receiveShadow = true; floor.name = 'KIT_FLOOR'; root.add(floor);\n  const reg = (type, x, z, rot, o, y, s) => { const ph = PROPS.physics(type, gx + x, gz + z, rot || 0, y || 0, s || 1, o || {}); ph.surfaces.forEach(q => { GAME.world.addSurface(q); K.reg.surfaces++; }); ph.colliders.forEach(q => { GAME.world.addCollider(q); K.reg.colliders++; }); ph.rails.forEach(q => { GAME.world.addRail(q); K.reg.rails++; }); K.phys.push({ type, ph }); return ph; };\n  const put = (type, x, z, rot, o) => { const p = PROPS.make(type, o || {}); p.position.set(gx + x, 0, gz + z); p.rotation.y = rot || 0; root.add(p); K.parts.push(p); reg(type, x, z, rot, o); return p; };\n  const inst = (type, list, o, physList) => { const g = PROPS.instance(type, list.map(q => ({ x: gx + q.x, y: q.y || 0, z: gz + q.z, ry: q.ry || 0, s: q.s || 1, c: q.c })), o || {}); root.add(g); K.parts.push(g); (physList || []).forEach(q => reg(type, q.x, q.z, q.ry || 0, o || {}, q.y || 0, q.s || 1)); return g; };\n  // ---- ramps\n  put('rollin_tower', 0, -32, 0, {});\n  inst('qp_wood', [{ x: -15, z: 4 }, { x: 0, z: 4 }, { x: 15, z: 4 }], { modules: 3 }, [{ x: -15, z: 4 }, { x: 0, z: 4 }, { x: 15, z: 4 }]);\n  put('halfpipe', -42, -6, Math.PI / 2, {}); put('spine', 42, -6, 0, {});\n  inst('kicker_wood', [{ x: -8, z: -14 }, { x: 8, z: -14 }], {}, [{ x: -8, z: -14 }, { x: 8, z: -14 }]);\n  put('bank', 26, -22, 0, {});\n  // ---- plaza\n  inst('ledge_red', [{ x: -12, z: 32, ry: .3 }, { x: -5, z: 36, ry: -.2 }, { x: 6, z: 32, ry: .1 }, { x: 13, z: 36, ry: -.4 }], {}, [{ x: -12, z: 32, ry: .3 }, { x: -5, z: 36, ry: -.2 }, { x: 6, z: 32, ry: .1 }, { x: 13, z: 36, ry: -.4 }]);\n  put('manual_pad', 0, 27, 0, {});\n  put('stairs_set', -22, 44, 0, { steps: 6, w: 4, rails: 'both' }); put('stairs_set', 22, 44, 0, { steps: 7, w: 3.4, rails: 'both', kinked: true });\n  put('hubba', 0, 46, 0, { steps: 5 });\n  put('rail_flat_red', -10, 22, 0.1, { len: 6 }); put('rail_flat_red', 10, 22, -0.1, { len: 6, h: .55 }); put('rail_flat_red', 30, 36, 1.4, { len: 5 }); put('rail_kinked_red', 0, 20, 0, {});\n  // ---- event dressing\n  put('truss_arch', 0, 72, 0, {}); put('scaffold_tower', -15, 74, 0, {}); put('scaffold_tower', 15, 74, 0, { h: 12 }); put('led_screen', 0, 96, Math.PI, {});\n  inst('banner_pole', [-24, -18, -12].map((x, i) => ({ x, z: 66 })), { variant: 0 }, []); inst('banner_pole', [12, 18, 24].map((x) => ({ x, z: 66 })), { variant: 2 }, []);\n  K.banners = [-24, -18, -12, 12, 18, 24].forEach((x) => reg('banner_pole', x, 66, 0, {}));\n  inst('event_tent', [{ x: -28, z: 82 }, { x: 28, z: 82, ry: .2 }], {}, [{ x: -28, z: 82 }, { x: 28, z: 82, ry: .2 }]);\n  put('grandstand', -40, 52, -Math.PI / 2, { rows: 5, w: 9 });\n  inst('balloon', [{ x: -30, y: 42, z: 125 }, { x: 18, y: 58, z: 150 }, { x: 55, y: 36, z: 115, c: 0xffe0c0 }], { d: 12 }, []);\n  const R = (() => { let s = 77; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })(), pl = [], col = new THREE.Color();\n  for (let i = 0; i < 150; i++) { const a = R() * Math.PI * 2, r = 70 + R() * 55; col.setHSL(.3 + R() * .06, .1 + R() * .12, .72 + R() * .3); pl.push({ x: Math.cos(a) * r + 0, z: 60 + Math.sin(a) * r, ry: R() * 6.28, s: .8 + R() * .7, c: col.getHex() }); }\n  K.pines = inst('pine_hi', pl, {}, []);\n  window.__galCam = null; K.baseCalls = 0;\n  GAME.hook('frame', () => { const q = window.__galCam; if (!q) return; cam.position.set(q.p[0], q.p[1], q.p[2]); cam.lookAt(q.t[0], q.t[1], q.t[2]); cam.fov = q.fov || 62; cam.updateProjectionMatrix(); }, 46);\n  return 'built: parts=' + K.parts.length + ' surfaces=' + K.reg.surfaces + ' colliders=' + K.reg.colliders + ' rails=' + K.reg.rails;\n})()\n"
+},
+{
+"eval": "placeAt(__kit.gx+0, __kit.gz+-20, 0)"
+},
+{
+"eval": "window.__galCam={p:[__kit.gx+-2.0,9.6,__kit.gz+-36],t:[__kit.gx+0,3,__kit.gz+-18],fov:62}"
+},
+{
+"wait": 1500
+},
+{
+"shot": "fA-tower-dropin"
+},
+{
+"eval": "placeAt(__kit.gx+-4, __kit.gz+-0.5, 0)"
+},
+{
+"eval": "window.__galCam={p:[__kit.gx+-4,2.0,__kit.gz+-3.8],t:[__kit.gx+-2,2.2,__kit.gz+6.5],fov:62}"
+},
+{
+"wait": 1500
+},
+{
+"shot": "fB-bank"
+},
+{
+"eval": "placeAt(__kit.gx+0, __kit.gz+14, 0)"
+},
+{
+"eval": "window.__galCam={p:[__kit.gx+2.0,1.9,__kit.gz+10.3],t:[__kit.gx+0,0.9,__kit.gz+34],fov:62}"
+},
+{
+"wait": 1500
+},
+{
+"shot": "fD-ledges"
+},
+{
+"eval": "placeAt(__kit.gx+22, __kit.gz+41, 0)"
+},
+{
+"eval": "window.__galCam={p:[__kit.gx+22,3.2,__kit.gz+38],t:[__kit.gx+22,0.3,__kit.gz+48],fov:62}"
+},
+{
+"wait": 1500
+},
+{
+"shot": "fE-stair-rail"
+},
+{
+"eval": "placeAt(__kit.gx+0, __kit.gz+56, 0)"
+},
+{
+"eval": "window.__galCam={p:[__kit.gx+0,2.0,__kit.gz+52.6],t:[__kit.gx+0,3.2,__kit.gz+76],fov:62}"
+},
+{
+"wait": 1500
+},
+{
+"shot": "fF-arch"
+},
+{
+"eval": "placeAt(__kit.gx+-4, __kit.gz+-0.5, 0)"
+},
+{
+"eval": "window.__galCam={p:[__kit.gx+-4,3.2,__kit.gz+-3.8],t:[__kit.gx+-2,3.6,__kit.gz+6.5],fov:62}"
+},
+{
+"wait": 250
+},
+{
+"shot": "fC-air"
+},
+{
+"eval": "window.__galCam=null;teleport('park')"
+},
+{
+"wait": 3500
+},
+{
+"shot": "park-a"
+},
+{
+"eval": "S.x=20;S.z=-6;S.h=1.6;S.y=H(S.x,S.z);S.lx=S.x;S.lz=S.z;S.v=0;cameraYaw=0.5;cameraPitch=0.1"
+},
+{
+"wait": 3000
+},
+{
+"shot": "park-b"
+},
+{
+"stats": "park"
+},
+{
+"eval": "teleport('city')"
+},
+{
+"wait": 3500
+},
+{
+"shot": "city-a"
+},
+{
+"stats": "city"
+},
+{
+"eval": "cameraYaw=2.4;cameraPitch=0.25"
+},
+{
+"wait": 2500
+},
+{
+"shot": "city-b"
+}
+]
