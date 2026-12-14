@@ -1,0 +1,564 @@
+[
+{
+"waitFor": "window.cityReady && window.parkReady && window.RIDER && RIDER.ready",
+"timeout": 180000,
+"required": true
+},
+{
+"click": "#go"
+},
+{
+"wait": 800
+},
+{
+"eval": "teleport('park')"
+},
+{
+"wait": 1500
+},
+{
+"eval": "MODES.store.reset(); window.EV=[]; ['reward','score','mode:start','mode:end','mission:progress','coin','race:finish','race:gate','race:lap','race:countdown'].forEach(n=>GAME.on(n,e=>EV.push([n,e]))); window.evN=n=>EV.filter(e=>e[0]===n); 1"
+},
+{
+"assert": "MODES.list().length >= 14",
+"msg": "modes: >= 14 modes listed"
+},
+{
+"assert": "MODES.list().every(m=>m.id&&m.title&&m.titleHe&&m.desc&&m.descHe&&m.type&&m.zone&&m.reward!==undefined&&'stars' in m&&'best' in m&&'locked' in m&&Array.isArray(m.starsInfo))",
+"msg": "modes: list() carries EN+HE title/desc, type, zone, stars, best, reward, locked, starsInfo"
+},
+{
+"assert": "MODES.list().filter(m=>['mission','stunt','collect','trial'].includes(m.type)).length>=12",
+"msg": "modes: >= 12 missions"
+},
+{
+"assert": "typeof RACE.start==='function' && RACE.state && RACE.state.st==='idle'",
+"msg": "race: contract RACE.start/state"
+},
+{
+"eval": "SCORE.reset(); EV.length=0; GAME.emit('land',{spin:360,flips:0,clean:true,quality:'perfect',air:1.2}); GAME.emit('trick',{id:'spin',name:'Spin',count:1,air:true,clean:true,deg:360}); GAME.emit('trick',{id:'tailwhip',name:'Tailwhip',count:1,air:true,clean:true}); GAME.emit('combo:end',{tricks:['spin','tailwhip'],clean:true})"
+},
+{
+"assert": "SCORE.total>0 && SCORE.multiplier===2 && evN('reward').length===1",
+"msg": "score: combo banked once, multiplier x2, exactly one reward"
+},
+{
+"assert": "evN('reward')[0][1].cash>=40 && evN('reward')[0][1].cash<=300",
+"msg": "score: payout in the v2.9 range (spin+tailwhip perfect = $cash)"
+},
+{
+"eval": "GAME.emit('trick',{id:'backflip',name:'Backflip',count:1,air:true,clean:true}); GAME.emit('crash',{impact:9,speed:9,reason:'landing',quality:'bail'})"
+},
+{
+"assert": "SCORE.multiplier===1 && SCORE.pending===0",
+"msg": "score: bail loses the pending combo and the multiplier"
+},
+{
+"eval": "EV.length=0; GAME.emit('wheelie',{time:5})"
+},
+{
+"assert": "evN('reward').length===1 && evN('reward')[0][1].cash>=30",
+"msg": "score: wheelie banks at once, one reward"
+},
+{
+"eval": "EV.length=0; GAME.emit('trick',{id:'spin',name:'Spin',count:1,air:true,clean:true,deg:360}); GAME.emit('land',{spin:360,flips:0,clean:true,quality:'clean'}); GAME.emit('combo:end',{tricks:['spin'],clean:true}); GAME.emit('trick',{id:'spin',name:'Spin',count:1,air:true,clean:true,deg:360}); GAME.emit('land',{spin:360,flips:0,clean:true,quality:'clean'}); GAME.emit('combo:end',{tricks:['spin'],clean:true})"
+},
+{
+"assert": "evN('reward').length===2 && SCORE.multiplier>=3",
+"msg": "score: two landed combos, multiplier grows (x3 next)"
+},
+{
+"assert": "MODES.start('m_superman')===false",
+"msg": "modes: locked mission refuses to start without stars"
+},
+{
+"eval": "MODES.start('m_backflip'); 1"
+},
+{
+"wait": 500
+},
+{
+"assert": "MODES.active && MODES.active.id==='m_backflip' && evN('mode:start').length>=1",
+"msg": "mission: m_backflip started (mode:start)"
+},
+{
+"shot": "m01-mission-hud"
+},
+{
+"eval": "EV.length=0; GAME.emit('trick',{id:'backflip',name:'Backflip',count:1,air:true,clean:true}); GAME.emit('land',{spin:0,flips:1,quality:'clean'}); GAME.emit('combo:end',{tricks:['backflip'],clean:true})"
+},
+{
+"waitFor": "evN('mode:end').length>=1",
+"timeout": 20000
+},
+{
+"assert": "evN('mode:end')[0][1].success && evN('mode:end')[0][1].stars>=1 && MODES.lastResult.id==='m_backflip'",
+"msg": "mission: mode:end success + lastResult"
+},
+{
+"assert": "evN('reward').filter(e=>/mission:/.test(e[1].reason)).length===1",
+"msg": "mission: exactly one mission reward"
+},
+{
+"assert": "JSON.parse(localStorage['esp3.modes']).m.m_backflip.stars>=1",
+"msg": "persistence: stars saved in localStorage esp3.modes"
+},
+{
+"shot": "m02-result-panel"
+},
+{
+"eval": "document.querySelector('#mode-result .mr-ok').click()"
+},
+{
+"eval": "MODES.start('m_tailwhip3'); EV.length=0; for(let i=0;i<3;i++){GAME.emit('trick',{id:'tailwhip',name:'Tailwhip',count:1,air:true,clean:true});} 1"
+},
+{
+"waitFor": "evN('mode:end').length>=1",
+"timeout": 20000
+},
+{
+"assert": "MODES.lastResult.id==='m_tailwhip3' && MODES.lastResult.success",
+"msg": "mission: tailwhip x3 completes"
+},
+{
+"eval": "MODES.start('m_wheelie5'); EV.length=0; GAME.emit('wheelie',{time:5.4}); 1"
+},
+{
+"waitFor": "evN('mode:end').length>=1",
+"timeout": 20000
+},
+{
+"assert": "MODES.lastResult.id==='m_wheelie5' && MODES.lastResult.success",
+"msg": "mission: wheelie 5 s completes"
+},
+{
+"eval": "MODES.start('m_grind3'); EV.length=0; GAME.emit('trick',{id:'grind',name:'Grind',count:3,air:false,clean:true,time:3.4}); 1"
+},
+{
+"waitFor": "evN('mode:end').length>=1",
+"timeout": 20000
+},
+{
+"assert": "MODES.lastResult.id==='m_grind3' && MODES.lastResult.success",
+"msg": "mission: grind 3 s completes"
+},
+{
+"assert": "MODES.totalStars()>=3",
+"msg": "modes: stars accumulate"
+},
+{
+"eval": "MODES.start('m_stunt5000'); EV.length=0; 1"
+},
+{
+"wait": 400
+},
+{
+"eval": "for(let r=0;r<2;r++){['backflip','frontflip','tailwhip','barspin','superman'].forEach(id=>GAME.emit('trick',{id,name:id,count:1,air:true,clean:true})); GAME.emit('land',{quality:'perfect',air:1}); GAME.emit('combo:end',{tricks:['backflip','frontflip','tailwhip','barspin','superman'],clean:true}); if(r===0) window.mid=SCORE.session} 1"
+},
+{
+"assert": "window.mid>=1000",
+"msg": "stunt: score progress reported (mid-run value)"
+},
+{
+"waitFor": "evN('mode:end').length>=1",
+"timeout": 20000
+},
+{
+"assert": "MODES.lastResult.id==='m_stunt5000' && MODES.lastResult.success && MODES.lastResult.stars===3",
+"msg": "stunt: 5000-point mission reaches 3 stars"
+},
+{
+"shot": "m03-stunt-result"
+},
+{
+"eval": "document.querySelector('#mode-result .mr-ok').click()"
+},
+{
+"eval": "SCORE.reset(); MODES.start('stunt_challenge',{force:true}); 1"
+},
+{
+"wait": 300
+},
+{
+"eval": "['spin','tailwhip','backflip'].forEach(id=>GAME.emit('trick',{id,name:id,count:1,air:true,clean:true,deg:360})); GAME.emit('land',{quality:'perfect'}); GAME.emit('combo:end',{tricks:['spin','tailwhip','backflip'],clean:true}); 1"
+},
+{
+"wait": 500
+},
+{
+"shot": "m04-stunt-hud-combo"
+},
+{
+"waitFor": "MODES.active && MODES.active.value>500",
+"timeout": 20000
+},
+{
+"assert": "MODES.active && MODES.active.value>500",
+"msg": "stunt challenge: HUD value running"
+},
+{
+"eval": "MODES.abort('qa')"
+},
+{
+"assert": "MODES.active===null",
+"msg": "modes: abort clears the active mode"
+},
+{
+"eval": "teleport('park')"
+},
+{
+"wait": 1200
+},
+{
+"assert": "coinList.length>20 && coinList.some(c=>c.zone==='park') && coinList.some(c=>c.zone==='city')",
+"msg": "coins: park + city coins exist (n)"
+},
+{
+"eval": "window.pc=coinList.filter(c=>c.zone==='park')[0]; EV.length=0; S.x=pc.x-5; S.z=pc.z-5; S.y=H(S.x,S.z); S.v=0; S.h=Math.atan2(5,5); 1"
+},
+{
+"wait": 1500
+},
+{
+"shot": "m05-coins-park"
+},
+{
+"eval": "window.cn=EV.length; S.x=pc.x; S.z=pc.z; S.y=H(S.x,S.z); 1"
+},
+{
+"waitFor": "evN('coin').length>=1",
+"timeout": 20000
+},
+{
+"assert": "evN('coin')[0][1].value>=2 && evN('reward').some(e=>e[1].reason==='coin')",
+"msg": "coins: pickup emits coin + one reward"
+},
+{
+"assert": "coinList.every(c=>c.y-H(c.x,c.z)<4)",
+"msg": "coins: sit near the ground"
+},
+{
+"eval": "MODES.start('m_coins12'); EV.length=0; 1"
+},
+{
+"wait": 300
+},
+{
+"eval": "for(let i=0;i<12;i++)GAME.emit('coin',{value:2,combo:1,x:0,y:0,z:0}); 1"
+},
+{
+"waitFor": "evN('mode:end').length>=1",
+"timeout": 20000
+},
+{
+"assert": "MODES.lastResult.id==='m_coins12' && MODES.lastResult.success",
+"msg": "mission: coin mission completes from 'coin' events"
+},
+{
+"eval": "teleport('city')"
+},
+{
+"wait": 2000
+},
+{
+"eval": "window.cc=coinList.filter(c=>c.zone==='city'&&c.on)[3]; S.x=cc.x-6; S.z=cc.z; S.y=H(S.x,S.z); S.h=Math.PI/2; 1"
+},
+{
+"wait": 1500
+},
+{
+"shot": "m06-coins-city"
+},
+{
+"eval": "MODES.start('m_speed60'); EV.length=0; S.v=19; 1"
+},
+{
+"waitFor": "evN('mode:end').length>=1",
+"timeout": 20000
+},
+{
+"assert": "MODES.lastResult.id==='m_speed60' && MODES.lastResult.success",
+"msg": "mission: speed 60 km/h completes"
+},
+{
+"eval": "document.querySelector('#mode-result .mr-ok').click()"
+},
+{
+"eval": "MODES.store.ghost={}; teleport('city'); RACE.start(); EV.length=0; 1"
+},
+{
+"wait": 600
+},
+{
+"assert": "RACE.state.st==='cd' && MODES.active && MODES.active.id==='city_race'",
+"msg": "race: countdown starts through RACE.start"
+},
+{
+"shot": "m07-race-countdown"
+},
+{
+"waitFor": "RACE.state.st==='run'",
+"timeout": 60000
+},
+{
+"wait": 400
+},
+{
+"eval": "window.gp=i=>{const g=RACE.gates[i%6].g.position; return g}; 1"
+},
+{
+"eval": "(function(){const o=RACE.gates[1].g, h=o.rotation.y; S.x=o.position.x-Math.sin(h)*13; S.z=o.position.z-Math.cos(h)*13; S.y=H(S.x,S.z); S.h=h; S.v=0; cameraYaw=0;})()"
+},
+{
+"wait": 1200
+},
+{
+"shot": "m08-race-gates"
+},
+{
+"eval": "(function(){const g=gp(RACE.state.next); S.x=g.x; S.z=g.z; S.y=H(g.x,g.z); S.v=8;})()"
+},
+{
+"waitFor": "RACE.state.next>1 || RACE.state.st==='done'",
+"timeout": 30000
+},
+{
+"eval": "(function(){const g=gp(RACE.state.next); S.x=g.x; S.z=g.z; S.y=H(g.x,g.z); S.v=8;})()"
+},
+{
+"wait": 300
+},
+{
+"shot": "m09-race-hud"
+},
+{
+"waitFor": "RACE.state.next>2 || RACE.state.st==='done'",
+"timeout": 30000
+},
+{
+"eval": "(function(){const g=gp(RACE.state.next); S.x=g.x; S.z=g.z; S.y=H(g.x,g.z); S.v=8;})()"
+},
+{
+"waitFor": "RACE.state.next>3 || RACE.state.st==='done'",
+"timeout": 30000
+},
+{
+"eval": "(function(){const g=gp(RACE.state.next); S.x=g.x; S.z=g.z; S.y=H(g.x,g.z); S.v=8;})()"
+},
+{
+"waitFor": "RACE.state.next>4 || RACE.state.st==='done'",
+"timeout": 30000
+},
+{
+"eval": "(function(){const g=gp(RACE.state.next); S.x=g.x; S.z=g.z; S.y=H(g.x,g.z); S.v=8;})()"
+},
+{
+"waitFor": "RACE.state.next>5 || RACE.state.st==='done'",
+"timeout": 30000
+},
+{
+"eval": "(function(){const g=gp(RACE.state.next); S.x=g.x; S.z=g.z; S.y=H(g.x,g.z); S.v=8;})()"
+},
+{
+"waitFor": "RACE.state.next>6 || RACE.state.st==='done'",
+"timeout": 30000
+},
+{
+"eval": "(function(){const g=gp(RACE.state.next); S.x=g.x; S.z=g.z; S.y=H(g.x,g.z); S.v=8;})()"
+},
+{
+"waitFor": "RACE.state.next>7 || RACE.state.st==='done'",
+"timeout": 30000
+},
+{
+"eval": "(function(){const g=gp(RACE.state.next); S.x=g.x; S.z=g.z; S.y=H(g.x,g.z); S.v=8;})()"
+},
+{
+"waitFor": "RACE.state.next>8 || RACE.state.st==='done'",
+"timeout": 30000
+},
+{
+"eval": "(function(){const g=gp(RACE.state.next); S.x=g.x; S.z=g.z; S.y=H(g.x,g.z); S.v=8;})()"
+},
+{
+"waitFor": "RACE.state.next>9 || RACE.state.st==='done'",
+"timeout": 30000
+},
+{
+"eval": "(function(){const g=gp(RACE.state.next); S.x=g.x; S.z=g.z; S.y=H(g.x,g.z); S.v=8;})()"
+},
+{
+"waitFor": "RACE.state.next>10 || RACE.state.st==='done'",
+"timeout": 30000
+},
+{
+"eval": "(function(){const g=gp(RACE.state.next); S.x=g.x; S.z=g.z; S.y=H(g.x,g.z); S.v=8;})()"
+},
+{
+"waitFor": "RACE.state.next>11 || RACE.state.st==='done'",
+"timeout": 30000
+},
+{
+"eval": "(function(){const g=gp(RACE.state.next); S.x=g.x; S.z=g.z; S.y=H(g.x,g.z); S.v=8;})()"
+},
+{
+"waitFor": "RACE.state.next>12 || RACE.state.st==='done'",
+"timeout": 30000
+},
+{
+"eval": "(function(){const g=gp(RACE.state.next); S.x=g.x; S.z=g.z; S.y=H(g.x,g.z); S.v=8;})()"
+},
+{
+"waitFor": "RACE.state.next>13 || RACE.state.st==='done'",
+"timeout": 30000
+},
+{
+"eval": "(function(){const g=gp(RACE.state.next); S.x=g.x; S.z=g.z; S.y=H(g.x,g.z); S.v=8;})()"
+},
+{
+"waitFor": "RACE.state.next>14 || RACE.state.st==='done'",
+"timeout": 30000
+},
+{
+"eval": "(function(){const g=gp(RACE.state.next); S.x=g.x; S.z=g.z; S.y=H(g.x,g.z); S.v=8;})()"
+},
+{
+"waitFor": "RACE.state.next>15 || RACE.state.st==='done'",
+"timeout": 30000
+},
+{
+"eval": "(function(){const g=gp(RACE.state.next); S.x=g.x; S.z=g.z; S.y=H(g.x,g.z); S.v=8;})()"
+},
+{
+"waitFor": "RACE.state.next>16 || RACE.state.st==='done'",
+"timeout": 30000
+},
+{
+"eval": "(function(){const g=gp(RACE.state.next); S.x=g.x; S.z=g.z; S.y=H(g.x,g.z); S.v=8;})()"
+},
+{
+"waitFor": "RACE.state.next>17 || RACE.state.st==='done'",
+"timeout": 30000
+},
+{
+"eval": "(function(){const g=gp(RACE.state.next); S.x=g.x; S.z=g.z; S.y=H(g.x,g.z); S.v=8;})()"
+},
+{
+"waitFor": "RACE.state.next>18 || RACE.state.st==='done'",
+"timeout": 30000
+},
+{
+"assert": "RACE.state.st==='done'",
+"msg": "race: 3 laps / 18 gates complete"
+},
+{
+"assert": "evN('race:finish').length===1 && evN('race:finish')[0][1].medal==='gold'",
+"msg": "race: race:finish with gold medal"
+},
+{
+"assert": "evN('race:gate').length===15 && evN('race:lap').length===2",
+"msg": "race: 15 gate + 2 lap events"
+},
+{
+"assert": "evN('reward').filter(e=>/race/.test(e[1].reason)).length===1 && evN('reward').filter(e=>/race/.test(e[1].reason))[0][1].cash>=100",
+"msg": "race: exactly one race reward"
+},
+{
+"assert": "evN('mode:end').length===1 && evN('mode:end')[0][1].medal==='gold' && evN('mode:end')[0][1].stars===3",
+"msg": "race: mode:end gold, 3 stars"
+},
+{
+"shot": "m10-race-finish"
+},
+{
+"assert": "JSON.parse(localStorage['esp3.modes']).ghost.city_race.d.length>8",
+"msg": "race: ghost recorded and persisted"
+},
+{
+"eval": "document.querySelector('#mode-result .mr-ok').click(); RACE.reset()"
+},
+{
+"wait": 500
+},
+{
+"assert": "RACE.state.st==='idle' && MODES.active===null",
+"msg": "race: reset returns to idle"
+},
+{
+"eval": "RACE.start(); 1"
+},
+{
+"waitFor": "RACE.state.st==='run'",
+"timeout": 60000
+},
+{
+"wait": 800
+},
+{
+"assert": "RACE.ghost() && RACE.ghost().visible",
+"msg": "race: ghost of the best run is shown"
+},
+{
+"eval": "(function(){const o=RACE.ghost(), h=o.rotation.y; S.x=o.position.x-Math.sin(h)*3.2+Math.cos(h)*1.6; S.z=o.position.z-Math.cos(h)*3.2-Math.sin(h)*1.6; S.y=H(S.x,S.z); S.h=h; S.v=0;})()"
+},
+{
+"wait": 800
+},
+{
+"shot": "m11-race-ghost"
+},
+{
+"eval": "RACE.reset()"
+},
+{
+"assert": "MODES.get('city_sprint') && MODES.get('trial_link')",
+"msg": "modes: sprint + park->city trial registered"
+},
+{
+"eval": "MODES.start('trial_link',{force:true}); EV.length=0; 1"
+},
+{
+"wait": 500
+},
+{
+"assert": "MODES.active && MODES.active.id==='trial_link'",
+"msg": "trial: park->city started"
+},
+{
+"eval": "S.x=135; S.z=-10; S.y=H(S.x,S.z); 1"
+},
+{
+"waitFor": "evN('mode:end').length>=1",
+"timeout": 20000
+},
+{
+"assert": "MODES.lastResult.id==='trial_link' && MODES.lastResult.success",
+"msg": "trial: park->city completes at the city gate"
+},
+{
+"eval": "document.querySelector('#mode-result .mr-ok').click()"
+},
+{
+"eval": "teleport('park')"
+},
+{
+"wait": 1500
+},
+{
+"hold": {
+"t": 1,
+"j": 1
+},
+"ms": 2500
+},
+{
+"hold": {
+"t": 1
+},
+"ms": 1500
+},
+{
+"assert": "window.parkReady && !MODES.active",
+"msg": "riding: park ride with the mode system idle"
+}
+]

@@ -1,0 +1,14 @@
+[
+{"waitFor":"window.cityReady && window.parkReady && window.RIDER && RIDER.ready","timeout":180000,"required":true},
+{"click":"#go"},
+{"wait":800},
+{"eval":"MODES.store.reset(); S.mode=2; window.EV=[]; ['race:finish','race:gate','race:lap'].forEach(n=>GAME.on(n,e=>EV.push([n,e]))); RACE.start({id:'city_sprint'}); window.AP=setInterval(()=>{const R=CITY.route,N=R.length; let bi=0,bd=1e9; for(let i=0;i<N;i++){const d=(R[i][0]-S.x)**2+(R[i][1]-S.z)**2; if(d<bd){bd=d;bi=i}} const t=R[(bi+4)%N]; let d=Math.atan2(t[0]-S.x,t[1]-S.z)-S.h; d=Math.atan2(Math.sin(d),Math.cos(d)); k.l=d>.06?1:0; k.r=d<-.06?1:0; k.t=1;},60); window.RLEN=RACE.length; 1"},
+{"waitFor":"RACE.state.st==='run'","timeout":60000},
+{"wait":3000},
+{"shot":"lap01-run"},
+{"waitFor":"RACE.state.st==='done' || RACE.state.t>150","timeout":400000},
+{"eval":"clearInterval(AP); k.l=k.r=k.t=0; window.OUT={t:RACE.state.t,len:RLEN,ev:EV.map(e=>e[0]),finish:EV.filter(e=>e[0]==='race:finish').map(e=>e[1])}; 1"},
+{"assert":"RACE.state.st==='done'","msg":"autopilot finishes a lap: t="},
+{"eval":"document.title=JSON.stringify(OUT)"},
+{"shot":"lap02-finish"}
+]
