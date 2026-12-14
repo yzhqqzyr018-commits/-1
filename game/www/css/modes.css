@@ -1,0 +1,58 @@
+/* Game modes HUD: #hud-mode (objective/race panel), #hud-score (combo), #hud-count (countdown), #mode-result (result panel).
+   OWNER: W6 Game Modes Developer. Linked from index.html inside the [W6 modes] block. */
+#hud-mode{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:calc(50% + 46px);min-width:210px;max-width:300px;padding:7px 12px 8px;border-radius:12px;
+  background:linear-gradient(160deg,rgba(14,26,42,.82),rgba(8,14,24,.82));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1.5px solid rgba(25,230,255,.45);
+  box-shadow:0 6px 20px rgba(0,0,0,.4);color:#fff;pointer-events:none;opacity:0;transform:translateY(-8px);transition:opacity .25s,transform .25s;z-index:12;font-family:system-ui,Arial,sans-serif}
+#hud-mode.mv{opacity:1;transform:none}
+#hud-mode .hm-t{font:800 11px/1.1 system-ui;letter-spacing:1.6px;color:#19e6ff;text-transform:uppercase}
+#hud-mode .hm-o{font:600 12px/1.25 system-ui;margin:3px 0 4px;opacity:.95;min-height:15px}
+#hud-mode .hm-r{display:flex;align-items:center;gap:8px}
+#hud-mode .hm-time{font:800 18px/1 ui-monospace,Menlo,monospace;min-width:58px}
+#hud-mode .hm-val{font:800 13px/1 ui-monospace,Menlo,monospace;color:#ffd24a;white-space:nowrap}
+#hud-mode .hm-bar{flex:1;height:7px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden;min-width:40px}
+#hud-mode .hm-bar i{display:block;height:100%;width:0;border-radius:5px;background:linear-gradient(90deg,#19e6ff,#5dff7a);transition:width .2s}
+#hud-mode .hm-r.nobar .hm-bar{visibility:hidden}
+#hud-mode .hm-x{font:700 10px/1.2 system-ui;letter-spacing:1px;color:#ffd24a;margin-top:4px;min-height:12px}
+#hud-mode[data-tone=warn] .hm-time{color:#ff6a5a;animation:hmBlink .6s infinite}
+@keyframes hmBlink{50%{opacity:.45}}
+#hud-score{position:fixed;left:calc(14px + env(safe-area-inset-left,0px));top:calc(144px + env(safe-area-inset-top,0px));pointer-events:none;opacity:0;transition:opacity .3s;z-index:12;font-family:system-ui,Arial,sans-serif;color:#fff;max-width:230px}
+#hud-score.mv{opacity:1}
+#hud-score .hs-live{font:800 13px/1 system-ui;letter-spacing:1px;color:#ffd24a;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .15s;margin-bottom:3px;min-height:13px}
+#hud-score .hs-row{display:flex;align-items:center;gap:8px}
+#hud-score .hs-mult{font:900 30px/1 system-ui;color:#fff;text-shadow:0 2px 10px rgba(25,230,255,.7),0 2px 4px #000;transform-origin:left center}
+#hud-score[data-m=warm] .hs-mult{color:#ffd24a;text-shadow:0 2px 12px rgba(255,180,0,.8),0 2px 4px #000}
+#hud-score[data-m=hot] .hs-mult{color:#ff6a3a;text-shadow:0 2px 14px rgba(255,80,20,.9),0 2px 4px #000}
+#hud-score .hs-mult.bump{animation:hsBump .28s ease-out}
+@keyframes hsBump{0%{transform:scale(1.6)}100%{transform:scale(1)}}
+#hud-score .hs-col{display:flex;flex-direction:column;gap:3px;min-width:90px}
+#hud-score .hs-pts{font:800 15px/1 ui-monospace,Menlo,monospace;text-shadow:0 2px 6px #000}
+#hud-score .hs-pts::after{content:' PTS';font-size:9px;opacity:.7}
+#hud-score .hs-bar{height:5px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden}
+#hud-score .hs-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#19e6ff,#ffd24a);border-radius:4px}
+#hud-score .hs-last{font:800 12px/1.2 system-ui;margin-top:4px;text-shadow:0 2px 6px #000;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s}
+#hud-score .hs-last.show{opacity:1;transform:none}
+#hud-score .hs-last.bad{color:#ff6a5a}
+#hud-score .hs-last.gold{color:#ffd24a}
+#hud-count{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font:900 120px/1 system-ui;color:#fff;text-shadow:0 6px 30px #000,0 0 40px #19e6ff;opacity:0;pointer-events:none;transition:opacity .15s;z-index:20}
+#hud-count.go{color:#5dff7a;text-shadow:0 6px 30px #000,0 0 50px #5dff7a}
+#hud-count.pulse{animation:cdPulse .9s ease-out}
+@keyframes cdPulse{0%{transform:translate(-50%,-50%) scale(1.7);opacity:0}25%{opacity:1}100%{transform:translate(-50%,-50%) scale(1)}}
+#mode-result{display:none;position:fixed;inset:0;z-index:30;background:rgba(5,10,18,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);align-items:center;justify-content:center;font-family:system-ui,Arial,sans-serif;color:#fff}
+#mode-result.mv{display:flex}
+#mode-result .mr-box{text-align:center;min-width:300px;max-width:440px;background:linear-gradient(160deg,#1b2a3dee,#0d1622ee);padding:16px 34px 18px;border-radius:20px;border:1.5px solid rgba(25,230,255,.5);box-shadow:0 18px 60px rgba(0,0,0,.6);animation:mrIn .35s ease-out}
+@keyframes mrIn{from{transform:scale(.85);opacity:0}}
+#mode-result .mr-title{margin:2px 0 4px;font:900 22px/1.1 system-ui;letter-spacing:1px}
+#mode-result .mr-medal{display:inline-block;padding:3px 16px;border-radius:999px;font:900 13px/1.4 system-ui;letter-spacing:2px;background:#33414f;color:#fff}
+#mode-result .mr-medal.gold{background:linear-gradient(180deg,#ffe27a,#d99a12);color:#4a3000;box-shadow:0 0 22px rgba(255,200,40,.6)}
+#mode-result .mr-medal.silver{background:linear-gradient(180deg,#f2f6fa,#9aa7b4);color:#27313b}
+#mode-result .mr-medal.bronze{background:linear-gradient(180deg,#e6a46a,#a1612a);color:#2e1604}
+#mode-result .mr-medal.done{background:linear-gradient(180deg,#5dff7a,#1fae45);color:#032a10}
+#mode-result .mr-medal.fail{background:#6b2a2a}
+#mode-result .mr-stars i{font-style:normal;font-size:30px;color:#3b4755;margin:0 3px;transition:color .3s}
+#mode-result .mr-stars i.st1{color:#ffd24a;text-shadow:0 0 14px rgba(255,200,40,.8)}
+#mode-result .mr-lines div{display:flex;justify-content:space-between;gap:24px;font:600 13px/1.7 system-ui;border-bottom:1px solid rgba(255,255,255,.08)}
+#mode-result .mr-lines span{opacity:.7;letter-spacing:1px}
+#mode-result .mr-rew{font:900 20px/1.6 system-ui;color:#7dff8a;margin-top:4px}
+#mode-result .mr-btns{display:flex;gap:10px;justify-content:center;margin-top:8px}
+#mode-result button{font:800 14px system-ui;letter-spacing:1px;padding:9px 24px;border-radius:12px;border:0;color:#fff;background:linear-gradient(180deg,#ff8a2a,#e0561a);cursor:pointer}
+#mode-result button.mr-retry{background:rgba(255,255,255,.14)}
