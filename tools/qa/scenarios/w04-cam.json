@@ -1,0 +1,22 @@
+[
+  {"waitFor": "window.cityReady&&window.parkReady&&window.RIDER&&RIDER.ready", "timeout": 180000, "required": true},
+  {"click": "#go"},
+  {"wait": 800},
+  {"eval": "teleport('city')"},
+  {"waitFor": "CAMERA.index.ready", "timeout": 60000},
+  {"wait": 1500},
+  {"shot": "c0-start"},
+  {"hold": {"t": 1}, "ms": 2500},
+  {"shot": "c1-riding"},
+  {"eval": "JSON.stringify(CAMERA.visible(true))"},
+  {"hold": {"t": 1}, "ms": 2500},
+  {"shot": "c2-riding"},
+  {"eval": "JSON.stringify(CAMERA.visible(true))"},
+  {"assert": "CAMERA.visible(false).inFrame", "msg": "rider in frame (city)"},
+  {"eval": "teleport('park')"},
+  {"wait": 1500},
+  {"hold": {"t": 1}, "ms": 2500},
+  {"shot": "c3-park"},
+  {"assert": "CAMERA.visible(false).inFrame", "msg": "rider in frame (park)"},
+  {"stats": "end"}
+]
