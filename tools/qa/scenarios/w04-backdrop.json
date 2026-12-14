@@ -1,0 +1,14 @@
+[
+  {"waitFor": "window.cityReady&&window.parkReady&&window.RIDER&&RIDER.ready", "timeout": 180000, "required": true},
+  {"click": "#go"},
+  {"wait": 800},
+  {"eval": "teleport('park')"},
+  {"eval": "(()=>{window.BACKDROP={build(){const g=new THREE.Group();const r=(function(){let s=7;return()=>(s=(s*16807)%2147483647)/2147483647})();for(let i=0;i<40;i++){const a=i/40*6.2832,d=1800+r()*1400,h=300+r()*600,rad=300+r()*400;const geo=new THREE.ConeGeometry(rad,h,7,3);const pa=geo.attributes.position,col=[];for(let j=0;j<pa.count;j++){const y=pa.getY(j)/h+.5;const snow=y>.55;col.push(...(snow?[.96,.97,.98]:y>.25?[.49,.5,.53]:[.18,.29,.18]))}geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial());m.position.set(Math.cos(a)*d,h/2-20,Math.sin(a)*d);g.add(m)}return g}};GAME.emit('world:backdrop');return 1})()"},
+  {"waitFor": "RENDER.skyBaked>=2", "timeout": 20000},
+  {"wait": 800},
+  {"eval": "(()=>{CAMERA.fixed={pos:[S.x,S.y+3,S.z],look:[S.x-50,S.y+60,S.z-300],fov:62};return 1})()"},
+  {"wait": 1000},
+  {"shot": "bd-mountains"},
+  {"assert": "RENDER.skyBaked>=2 && !!RENDER.envMap", "msg": "backdrop baked into the sky, env map intact"},
+  {"eval": "CAMERA.fixed=null;1"}
+]

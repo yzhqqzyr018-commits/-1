@@ -39,9 +39,9 @@ const SO = [44, 46, 26];
   const weakGpu = /Mali-?(4|T[67]|G3[12]|G51)|Adreno.{0,6}\b(2|3|4|50|51)\d\d|PowerVR|VideoCore|Vivante|Tegra [234]/i.test(dbg);
 
   const TIERS = {
-    low:    { name: 'low',    pr: 1.0,  shadow: 1024, extent: 20, far: 100, type: T.PCFShadowMap,     aniso: 1, fog: .78, camFar: 420, env: .8,  vignette: 0, lines: 0, sat: 1 },
-    medium: { name: 'medium', pr: 1.35, shadow: 2048, extent: 24, far: 140, type: T.PCFSoftShadowMap, aniso: 2, fog: 1,   camFar: 700, env: 1,   vignette: .16, lines: .35, sat: 1 },
-    high:   { name: 'high',   pr: 2.0,  shadow: 4096, extent: 28, far: 150, type: T.PCFSoftShadowMap, aniso: 8, fog: 1,   camFar: 700, env: 1,   vignette: .3, lines: .55, sat: 1.1 }
+    low:    { name: 'low',    pr: 1.0,  shadow: 1024, extent: 20, far: 100, type: T.PCFShadowMap,     aniso: 1, fog: .78, camFar: 420, env: .8,  vignette: 0, lines: 0, grade: 0 },
+    medium: { name: 'medium', pr: 1.35, shadow: 2048, extent: 24, far: 140, type: T.PCFSoftShadowMap, aniso: 2, fog: 1,   camFar: 700, env: 1,   vignette: .16, lines: .35, grade: 1 },
+    high:   { name: 'high',   pr: 2.0,  shadow: 4096, extent: 28, far: 150, type: T.PCFSoftShadowMap, aniso: 8, fog: 1,   camFar: 700, env: 1,   vignette: .3, lines: .55, grade: 2 }
   };
   const ORDER = ['low', 'medium', 'high'];
   const R = {
@@ -57,15 +57,17 @@ cubeRT.texture.encoding = T.sRGBEncoding;     // stored values are display value
   const pmrem = new T.PMREMGenerator(rn); let envRT = null;
   let bakeScene = null, skySh = null, haze = null, cloudMat = null, groundMesh = null, skyBox = null, bakeTimer = 0;
 
-  function cloudTexture() {
+  const hex2 = h => { const c = new T.Color(h); return [Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255)]; };
+  function cloudTexture(L) {
     const W = 2048, H = 512, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
     const r = lcg(20261104);
-    for (let i = 0; i < 11; i++) {                                    // sparse banks: a few soft puffs each, bright tops, bluish-grey bases
+    const amt = L && L.cloudAmount != null ? L.cloudAmount : .55, cc = hex2(L && L.cloudColor != null ? L.cloudColor : 0xffffff), cs = hex2(L && L.cloudShade != null ? L.cloudShade : 0xc5d9ef);
+    for (let i = 0, nb = Math.round(20 * amt); i < nb; i++) {                                    // sparse banks: a few soft puffs each, bright tops, bluish-grey bases
       const cx = r() * W, cy = H * (.27 + r() * .16), s = 34 + r() * 50, n = 7 + (r() * 6 | 0);
       for (let j = 0; j < n; j++) {
         const px = cx + (r() - .5) * s * 2.4, py = cy + (r() - .5) * s * .3, rr = s * (.25 + r() * .45);
         const rg = x.createRadialGradient(px, py - rr * .2, 0, px, py, rr);
-        rg.addColorStop(0, 'rgba(255,255,255,.8)'); rg.addColorStop(.6, 'rgba(246,248,252,.4)'); rg.addColorStop(1, 'rgba(236,242,250,0)');
+        rg.addColorStop(0, `rgba(${cc},.8)`); rg.addColorStop(.6, `rgba(${cs},.42)`); rg.addColorStop(1, `rgba(${cs},0)`);
         x.fillStyle = rg; x.beginPath(); x.ellipse(px, py, rr * 1.8, rr * .5, 0, 0, 6.2832); x.fill();
       }
     }
@@ -84,7 +86,7 @@ cubeRT.texture.encoding = T.sRGBEncoding;     // stored values are display value
       fragmentShader: `uniform vec3 fog, ground, sun, zenith, mid, low, warm; varying vec3 vP;
         void main(){
           vec3 d = normalize(vP); float h = d.y;
-          vec3 c = mix(low, mid, smoothstep(0.0, .28, h)); c = mix(c, zenith, smoothstep(.2, .85, h));
+          vec3 c = mix(low, zenith, pow(clamp(h, 0.0, 1.0), .6));
           float s = max(dot(d, normalize(sun)), 0.0);
           c += warm * (pow(s, 5.0) * .22 + pow(s, 24.0) * .35 + pow(s, 220.0) * .6);          // glow
           c = mix(c, vec3(1.0, .95, .82), smoothstep(.99955, .99985, s));                       // sun disc
@@ -94,14 +96,33 @@ cubeRT.texture.encoding = T.sRGBEncoding;     // stored values are display value
         }`
     }));
     skyBox.renderOrder = -3; bakeScene.add(skyBox);
-    cloudMat = new T.MeshBasicMaterial({ map: cloudTexture(), transparent: true, depthWrite: false, side: T.BackSide, fog: false, opacity: .92, toneMapped: false });
+    cloudMat = new T.MeshBasicMaterial({ map: cloudTexture(GAME.look), transparent: true, depthWrite: false, side: T.BackSide, fog: false, opacity: .92, toneMapped: false });
     const clouds = new T.Mesh(new T.SphereGeometry(3500, 48, 24), cloudMat); clouds.renderOrder = -2; bakeScene.add(clouds);
   }
   function bakeSky() {
     const L = GAME.look;
     if (!bakeScene) buildBakeScene();
-    U.sun.value.set(SO[0], SO[1], SO[2]); U.fog.value.set(L.fogColor); U.ground.value.set(L.hemiGround).lerp(U.fog.value, .5);
+    U.sun.value.set(SO[0], SO[1], SO[2]); U.fog.value.set(L.hazeColor != null ? L.hazeColor : L.fogColor); U.ground.value.set(L.skyGround != null ? L.skyGround : L.hemiGround).lerp(U.fog.value, .5);
+    if (L.skyZenith != null) U.zenith.value.set(L.skyZenith); if (L.skyHorizon != null) U.low.value.set(L.skyHorizon);
+    if (cloudMat) { const old = cloudMat.map; cloudMat.map = cloudTexture(L); cloudMat.needsUpdate = true; if (old) old.dispose(); }
+    /* mountain backdrop (W2: window.BACKDROP.build() -> THREE.Group of vertex-coloured low-poly peaks 1.5-3 km away) is baked into the
+       cubemap with distance haze toward the horizon colour, then disposed: zero runtime draw calls on every tier */
+    let bd = null;
+    try {
+      if (window.BACKDROP && typeof BACKDROP.build === 'function') {
+        bd = BACKDROP.build();
+        const hz = new T.Color(L.fogColor).lerp(new T.Color(0xb9cfe6), .5);
+        const mat = new T.ShaderMaterial({
+          vertexColors: true, fog: false, toneMapped: false, uniforms: { haze: { value: hz } },
+          vertexShader: 'varying vec3 vC; varying vec3 vW; void main(){ vC = color; vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
+          fragmentShader: 'uniform vec3 haze; varying vec3 vC; varying vec3 vW; void main(){ float d = length(vW.xz); float a = .22 + .5*smoothstep(1200., 3600., d); a = mix(a, 1., 1.-smoothstep(0., 260., vW.y)); a = mix(a, .94, 1.-smoothstep(0., 120., vW.y)); gl_FragColor = vec4(mix(vC, haze, clamp(a,0.,1.)), 1.); }'
+        });
+        bd.traverse(o => { if (o.isMesh) { o.material = mat; o.renderOrder = -1; o.frustumCulled = false; } });
+        bakeScene.add(bd);
+      }
+    } catch (e) { console.warn('[render] backdrop', e); bd = null; }
     cubeCam.position.set(0, 0, 0); cubeCam.update(rn, bakeScene);
+    if (bd) { bakeScene.remove(bd); bd.traverse(o => { if (o.isMesh) { o.geometry.dispose(); } }); }
     sc.background = cubeRT.texture;
     if (envRT) envRT.dispose();
     envRT = pmrem.fromCubemap(cubeRT.texture); R.envMap = envRT.texture; sc.environment = R.envMap;
@@ -143,13 +164,22 @@ cubeRT.texture.encoding = T.sRGBEncoding;     // stored values are display value
 
   /* ================= GAME.look ================= */
   let lastLookKey = '';
+  function sunDir(L) {                         // sunElevation / sunAzimuth (deg): SO = 66 * (cosE sinA, sinE, cosE cosA)
+    if (L.sunElevation == null) return;
+    const e = L.sunElevation * Math.PI / 180, a = (L.sunAzimuth || 0) * Math.PI / 180, k = 66;
+    SO[0] = k * Math.cos(e) * Math.sin(a); SO[1] = k * Math.sin(e); SO[2] = k * Math.cos(e) * Math.cos(a);
+    setSunBasis();
+  }
   function applyLook(L) {
     rn.toneMappingExposure = L.exposure;
     sun.color.setHex(L.sunColor); sun.intensity = L.sunIntensity;
     hemi.color.setHex(L.hemiSky); hemi.groundColor.setHex(L.hemiGround); hemi.intensity = L.hemiIntensity;
-    sc.fog.color.setHex(L.fogColor); sc.fog.near = L.fogNear * R.tier.fog; sc.fog.far = L.fogFar * R.tier.fog;
-    const key = L.fogColor + '|' + L.hemiGround;
+    sc.fog.color.setHex(L.hazeColor != null ? L.hazeColor : L.fogColor);
+    sc.fog.near = (L.hazeNear != null ? L.hazeNear : L.fogNear) * R.tier.fog; sc.fog.far = (L.hazeFar != null ? L.hazeFar : L.fogFar) * R.tier.fog;
+    sunDir(L);
+    const key = [L.fogColor, L.hazeColor, L.hemiGround, L.skyZenith, L.skyHorizon, L.skyGround, L.cloudAmount, L.cloudColor, L.cloudShade, L.sunElevation, L.sunAzimuth].join('|');
     if (key !== lastLookKey) { lastLookKey = key; if (bakeScene) scheduleBake(); }
+    applyGrade(L);
     if (R.envMap) refreshMaterials(false);
   }
 
@@ -188,7 +218,24 @@ cubeRT.texture.encoding = T.sRGBEncoding;     // stored values are display value
     vigEl.style.display = t.vignette ? 'block' : 'none';
     vigEl.style.background = 'radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 58%,rgba(8,12,24,' + t.vignette + ') 100%)';
     lineEl.style.display = t.lines ? 'block' : 'none'; lineOp = -1;
-    rn.domElement.style.filter = t.sat !== 1 ? 'saturate(' + t.sat + ')' : '';
+    if (gradeL) applyGrade(gradeL);
+  }
+  /* colour grade (look.saturation / contrast / warmth): CSS filter on the canvas (medium+high), warm-highlight / cool-shadow
+     overlays on high only. Approximates the post formulas in docs/art/LOOK.md without a full-screen shader pass. */
+  let warmEl = null, coolEl = null, gradeL = null;
+  function applyGrade(L) {
+    gradeL = L; if (!vigEl) return;
+    const t = R.tier, sat = L.saturation == null ? 1 : L.saturation, con = L.contrast == null ? 1 : L.contrast, wm = L.warmth == null ? 0 : L.warmth;
+    rn.domElement.style.filter = t.grade && (sat !== 1 || con !== 1) ? 'saturate(' + sat + ') contrast(' + con + ')' : '';
+    if (!warmEl) {
+      warmEl = document.createElement('div'); coolEl = document.createElement('div');
+      warmEl.style.cssText = 'position:fixed;inset:0;pointer-events:none;mix-blend-mode:soft-light;display:none';
+      coolEl.style.cssText = 'position:fixed;inset:0;pointer-events:none;mix-blend-mode:multiply;display:none';
+      rn.domElement.after(warmEl); warmEl.after(coolEl);
+    }
+    const on = t.grade > 1 && wm > 0;
+    warmEl.style.display = coolEl.style.display = on ? 'block' : 'none';
+    if (on) { warmEl.style.background = 'rgba(255,196,120,' + (.38 * wm).toFixed(3) + ')'; coolEl.style.background = 'rgba(' + (255 - 20 * wm | 0) + ',' + (255 - 10 * wm | 0) + ',255,1)'; }
   }
   R.postUpdate = function (v) {
     if (!R.tier.lines) return;
@@ -224,9 +271,13 @@ cubeRT.texture.encoding = T.sRGBEncoding;     // stored values are display value
   R.rebakeSky = bakeSky; R.refreshMaterials = refreshMaterials; R.bakeScene = () => bakeScene;
 
   /* ================= shadows: texel-snapped follow, sun + sky follow the rider ================= */
-  const _dir = new T.Vector3(SO[0], SO[1], SO[2]).normalize();
-  const rx = _dir.z, rz = -_dir.x, rl = Math.hypot(rx, rz) || 1, RX = rx / rl, RZ = rz / rl;           // light-space right (horizontal)
-  const upv = new T.Vector3().crossVectors(_dir, new T.Vector3(RX, 0, RZ)).normalize();                      // light-space up
+  const _dir = new T.Vector3(), upv = new T.Vector3(), _rt = new T.Vector3(); let RX = 1, RZ = 0;
+  function setSunBasis() {
+    _dir.set(SO[0], SO[1], SO[2]).normalize();
+    const rl = Math.hypot(_dir.z, _dir.x) || 1; RX = _dir.z / rl; RZ = -_dir.x / rl;                         // light-space right (horizontal)
+    upv.crossVectors(_dir, _rt.set(RX, 0, RZ)).normalize();                                                  // light-space up
+  }
+  setSunBasis();
   let snapX = 0, snapY = 0, snapZ = 0;
   function followShadow() {
     if (typeof S === 'undefined') return;
@@ -240,6 +291,7 @@ cubeRT.texture.encoding = T.sRGBEncoding;     // stored values are display value
     sun.target.updateMatrixWorld();
   }
 
+  R.lookSun = R.lookSky = R.lookHaze = R.lookGrade = true;       // W4 applies these look keys itself (lookdev fallbacks stand down)
   R.render = function () { rn.render(sc, cam); };
   window.QA_RENDERER = rn; window.RENDER = R;
   GAME.hook('frame', (dt) => {
@@ -248,6 +300,7 @@ cubeRT.texture.encoding = T.sRGBEncoding;     // stored values are display value
     matT += dt; if (matT > 2) { matT = 0; if (R.envMap) refreshMaterials(false); }
   }, 90);
   GAME.on('look', applyLook);
+  GAME.on('world:backdrop', scheduleBake);                // W2's mountain ring arrived after the first bake: re-bake once
   GAME.on('settings', e => { if (e && e.key === 'quality') R.setQuality(e.value); });
   GAME.on('world:park-ready', () => R.envMap && refreshMaterials(false)); GAME.on('world:city-ready', () => R.envMap && refreshMaterials(false)); GAME.on('world:changed', () => R.envMap && refreshMaterials(false));
 

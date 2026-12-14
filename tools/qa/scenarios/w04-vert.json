@@ -1,0 +1,91 @@
+[
+ {
+  "waitFor": "window.cityReady&&window.parkReady&&window.RIDER&&RIDER.ready",
+  "timeout": 180000,
+  "required": true
+ },
+ {
+  "click": "#go"
+ },
+ {
+  "wait": 500
+ },
+ {
+  "eval": "window.W01X = (function () {\n  const W = GAME.world, dt = 1 / 60, PI_ = Math.PI; let Y0 = 6; let ev = [], saved = null;\n  ['takeoff','jump','land','crash','collide','trick','trick:fail','grind:start','grind:end','stall:start','stall:end','respawn'].forEach(n => GAME.on(n, e => ev.push(Object.assign({ ev: n }, e))));\n  const r2 = x => Math.round(x * 100) / 100, evs = n => ev.filter(e => e.ev === n), names = () => ev.map(e => e.ev + (e.quality ? ':' + e.quality : e.reason ? ':' + e.reason : ''));\n  function flat(on, y0) {\n    if (y0 !== undefined) Y0 = y0;\n    if (on && !saved) { saved = { H: H, pr: window.parkReady, cb: window.cityBlockedAt, env: window.envTrees, trees: trees.slice(), col: W.colliders.slice(), rails: W.rails.slice() };\n      H = (x, z) => Y0; window.parkReady = false; window.cityBlockedAt = null; window.envTrees = []; trees.length = 0; W.colliders.length = 0; W.rails.length = 0; PHYS.rebuild(); }\n    else if (!on && saved) { clear(); H = saved.H; window.parkReady = saved.pr; window.cityBlockedAt = saved.cb; window.envTrees = saved.env; trees.length = 0; saved.trees.forEach(t => trees.push(t));\n      W.colliders.length = 0; saved.col.forEach(c => W.colliders.push(c)); W.rails.length = 0; saved.rails.forEach(c => W.rails.push(c)); saved = null; PHYS.rebuild(); }\n  }\n  /* analytic test pieces (same contract as PROPS.physics surfaces) */\n  function qp(o) {\n    const dl = Math.hypot(o.dx, o.dz), dx = o.dx / dl, dz = o.dz / dl, px = -dz, pz = dx, R = o.R, vl = o.vl || 0, hw = o.hw || 6, lipY = o.y0 + R + vl;\n    const heightAt = (x, z) => { const rx = x - o.x, rz = z - o.z, u = rx * dx + rz * dz, w = rx * px + rz * pz; if (Math.abs(w) > hw || u <= 0 || u > R + .3) return null; if (u > R) return lipY; return Math.min(o.y0 + R - Math.sqrt(Math.max(0, R * R - u * u)), lipY); };\n    return W.addSurface({ id: o.id || 'qp', kind: 'qp', mat: 'wood', x: o.x + dx * R * .5, z: o.z + dz * R * .5, r: Math.hypot(R, hw) + 1, heightAt, tr: { ox: o.x, oz: o.z, dx, dz, y0: o.y0, R, lipY, vert: vl, len: hw * 2 } });\n  }\n  function box(o) { return W.addSurface({ id: o.id || 'deck', kind: o.kind || 'deck', mat: 'wood', x: (o.x0 + o.x1) / 2, z: (o.z0 + o.z1) / 2, r: Math.hypot(o.x1 - o.x0, o.z1 - o.z0) / 2 + 1, heightAt: (x, z) => (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1) ? o.y : null }); }\n  function slope(o) { return W.addSurface({ id: o.id || 'roll', kind: o.kind || 'roll', mat: 'wood', x: (o.x0 + o.x1) / 2, z: (o.z0 + o.z1) / 2, r: Math.hypot(o.x1 - o.x0, o.z1 - o.z0) / 2 + 1, heightAt: (x, z) => (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1) ? o.y0 + (o.y1 - o.y0) * (z - o.z0) / (o.z1 - o.z0) : null }); }\n  function stairs(o) { const n = o.n, d = o.d, h = o.h; return W.addSurface({ id: o.id || 'stairs', kind: 'stairs', mat: 'concrete', x: o.x, z: o.z0 + n * d / 2, r: Math.hypot(o.hw, n * d / 2) + 1, heightAt: (x, z) => { if (Math.abs(x - o.x) > o.hw || z < o.z0 || z > o.z0 + n * d) return null; const i = Math.min(n - 1, Math.floor((z - o.z0) / d)); return o.y0 + (i + 1) * h; } }); }\n  function clear() { for (const s of W.surfaces.slice()) W.removeSurface(s); W.rails.length = 0; W.colliders.length = 0; PHYS.rebuild(); ev.length = 0; }\n  function clearKeys() { for (const n in k) k[n] = 0; }\n  function reset(x, z, h, v) { PHYS.resetState(); S.x = x; S.z = z; S.h = h; S.v = v || 0; S.y = PHYS.gTop(x, z); S.lx = x; S.lz = z; S.camH = h; ev.length = 0; clearKeys(); S.crash = 0; S.mode = 1; }\n  function run(keys, secs, onStep) { clearKeys(); Object.assign(k, keys || {}); const N = Math.round(secs / dt); let i = 0; for (; i < N; i++) { step(dt); if (onStep && onStep((i + 1) * dt) === true) { i++; break; } } clearKeys(); return i * dt; }\n  const QP = { x: 0, z: 0, dx: 0, dz: 1, get y0() { return Y0; }, R: 3, vl: .7, hw: 6 };\n\n  /* quarter pipe air: roll in at v0, up the wall, straight-up air, back into the ramp. onFrame(t) lets shot scenarios hook in */\n  function qpAir(v0, o) {\n    o = o || {}; clear(); qp(Object.assign({}, QP, { hw: o.hw || 6 })); reset(o.x0 || 0, -25, o.h0 || 0, v0);\n    const r = { maxY: 0, airMaxZ: -99, onDeck: false, minGp: 0, air0: null, vyLaunch: 0, vxLaunch: 0, eBase: null, eLip: null, base: null };\n    let wasAir = false, wasW = false;\n    run({}, o.secs || 9, t => {\n      if (PHYS.tp) wasW = true; else if (wasW && !S.air && r.vOut === undefined) r.vOut = r2(S.v);\n      if (PHYS.tp && r.eBase === null && S.y > Y0 + .05) { r.eBase = .5 * S.v * S.v + 9.8 * S.y; r.base = S.v; }\n      if (S.y > r.maxY) r.maxY = S.y;\n      if (S.z > .35 && !PHYS.tp && !S.air && !S.stall) r.onDeck = true;\n      if (PHYS.tp) r.minGp = Math.min(r.minGp, S.gp);\n      if (S.air && !wasAir) { wasAir = true; r.air0 = [r2(S.x), r2(S.y), r2(S.z)]; r.vyLaunch = r2(S.vy); r.eLip = .5 * S.vy * S.vy + 9.8 * S.y; r.hLaunch = r2(S.h); }\n      if (S.air) r.airMaxZ = Math.max(r.airMaxZ, S.z);\n      if (o.onFrame && o.onFrame(t)) return true;\n    });\n    const l = evs('land')[0]; r.landQ = l && l.quality; r.landTr = l && l.transition; r.crash = evs('crash').length; r.v = r2(S.v); r.h = r2(S.h); r.z = r2(S.z); r.y = r2(S.y); r.x = r2(S.x);\n    r.takeoff = evs('takeoff').length; r.eRatio = r.eBase && r.eLip ? r2(r.eLip / r.eBase) : null; r.vRatio = r.base && r.vOut ? r2(r.vOut / r.base) : null; r.names = names().join(',');\n    return r;\n  }\n  function dropIn() {\n    clear(); qp(QP); box({ x0: -6, x1: 6, z0: 3.0, z1: 14, y: Y0 + 3.7 }); reset(0, 11, PI_, 3); S.y = Y0 + 3.7; let airs = 0;\n    run({}, 6, () => { if (S.air) airs++; });\n    return { airs, crash: evs('crash').length, takeoff: evs('takeoff').length, z: r2(S.z), y: r2(S.y), v: r2(S.v), names: names().join(',') };\n  }\n  function rollIn() {\n    clear(); box({ x0: -6, x1: 6, z0: -10, z1: 0, y: Y0 + 3 }); slope({ x0: -6, x1: 6, z0: 0, z1: 1.8, y0: Y0 + 3, y1: Y0 }); reset(0, -6, 0, 5); S.y = Y0 + 3; let airs = 0, maxGp = 0;\n    run({}, 5, () => { if (S.air) airs++; maxGp = Math.max(maxGp, Math.abs(S.gp)); });\n    return { airs, crash: evs('crash').length, takeoff: evs('takeoff').length, y: r2(S.y), z: r2(S.z), v: r2(S.v), maxGp: r2(maxGp) };\n  }\n  function kicker() {\n    clear(); slope({ x0: -3, x1: 3, z0: 0, z1: 4, y0: Y0, y1: Y0 + 1.6, id: 'kick', kind: 'kicker' }); reset(0, -12, 0, 10); let maxY = 0;\n    run({ t: 1 }, 4, () => { maxY = Math.max(maxY, S.y); });\n    const l = evs('land')[0]; return { takeoff: evs('takeoff').length, maxY: r2(maxY - Y0), landQ: l && l.quality, crash: evs('crash').length };\n  }\n  function carve() {\n    clear(); qp(Object.assign({}, QP, { hw: 40 })); reset(-4, -20, .6, 10.5); let maxY = 0;\n    run({}, 8, () => { maxY = Math.max(maxY, S.y); });\n    const l = evs('land')[0]; return { maxY: r2(maxY), landQ: l && l.quality, crash: evs('crash').length, takeoff: evs('takeoff').length, v: r2(S.v), x: r2(S.x), z: r2(S.z) };\n  }\n  function slow() { return qpAir(8.4, {}); }\n  function stallCoping() {\n    clear(); qp(QP); reset(0, -25, 0, 9.7); let st0 = null, pos = null;\n    run({}, 6, t => { if (S.stall && !st0) { st0 = t; pos = [S.x, S.y, S.z]; } if (st0 && t > st0 + 1.2) return true; });\n    const held = !!S.stall && Math.hypot(S.x - pos[0], S.z - pos[2]) < 1e-6, kind = S.stall && S.stall.kind, tt = S.stall ? S.stall.t : 0;\n    const startEv = evs('stall:start').length; run({ t: 1 }, 3);\n    return { st0, held, kind, tt: r2(tt), startEv, endEv: evs('stall:end').map(e => e.reason), stallNow: !!S.stall, v: r2(S.v), z: r2(S.z), crash: evs('crash').length };\n  }\n  function stallJump() {\n    clear(); qp(QP); reset(0, -25, 0, 9.7); run({}, 6, t => { if (S.stall) return true; });\n    run({}, .6); const a = !!S.stall; k.j = 1; run({ j: 1 }, .1); run({}, 3);\n    return { was: a, endEv: evs('stall:end').map(e => e.reason), land: evs('land').map(e => e.quality), crash: evs('crash').length, z: r2(S.z), y: r2(S.y) };\n  }\n  function pumpTrial(pump) {\n    clear(); qp(Object.assign({}, QP, { x: 0, z: -14, dz: -1, id: 'A' })); qp(Object.assign({}, QP, { x: 0, z: 14, dz: 1, id: 'B' }));\n    /* drop in from the lip of wall B by stalling there, then pump (throttle + brake) on the way down and back up the other side */\n    reset(0, 0, 0, 9.0); let maxPump = 0, vExit = 0, passes = 0, wasW = false;\n    run({}, 12, t => { const down = PHYS.tp && PHYS.tc < -.3; k.t = down ? 1 : 0; k.b = pump && down ? 1 : 0; if (PHYS.tp) wasW = true; else if (wasW && !S.air) { wasW = false; passes++; if (passes === 2) { vExit = S.v; } } maxPump = Math.max(maxPump, S.pump); });\n    return { vExit: r2(vExit), maxPump: r2(maxPump), crash: evs('crash').length };\n  }\n  function pump() { const a = pumpTrial(false), b = pumpTrial(true); return { none: a, pump: b, gain: a.vExit > 0 ? r2(b.vExit / a.vExit) : 0 }; }\n\n  function ledge() {\n    clear(); W.addCollider({ shape: 'box', x: 0, z: 3, hw: 4, hd: 3, rot: 0, top: Y0 + .3 }); W.addRail({ a: [-4, Y0 + .3, 0], b: [4, Y0 + .3, 0], kind: 'ledge', id: 'L1' }); PHYS.rebuild();\n    reset(0, -3, 0, 2.2); let st = null;\n    run({}, 3, t => { if (S.stall) { st = { t: r2(t), kind: S.stall.kind, y: r2(S.y) }; return true; } });\n    const z0 = S.z; run({}, 1.0); const still = !!S.stall && Math.abs(S.z - z0) < 1e-6; run({ t: 1 }, .6);\n    return { st, still, ends: evs('stall:end').map(e => e.reason), nowStall: !!S.stall, z: r2(S.z), v: r2(S.v), crash: evs('crash').length };\n  }\n  function ledgeHop() { /* jump onto a ledge from the flat at low speed: lands -> stall */\n    clear(); W.addCollider({ shape: 'box', x: 0, z: 5, hw: 4, hd: 5, rot: 0, top: Y0 + .5 }); W.addRail({ a: [-4, Y0 + .5, 0], b: [4, Y0 + .5, 0], kind: 'ledge', id: 'L2' }); PHYS.rebuild();\n    reset(0, -2.5, 0, 2.6); run({ j: 1 }, .08); let st = null; run({}, 2, t => { if (S.stall) { st = { t: r2(t), kind: S.stall.kind }; return true; } });\n    return { st, crash: evs('crash').length, names: names().join(',') };\n  }\n  function kinked() {\n    clear(); W.addRail({ a: [0, Y0 + 2, 0], b: [0, Y0 + 2, 8], kind: 'rail', id: 'K1' }); W.addRail({ a: [0, Y0 + 2, 8], b: [0, Y0 + .6, 14], kind: 'rail', id: 'K2' }); W.addRail({ a: [0, Y0 + .6, 14], b: [2, Y0 + .6, 20], kind: 'rail', id: 'K3' }); PHYS.rebuild();\n    reset(0, -1, 0, 9); S.air = 1; S.y = Y0 + 2.3; S.vy = -1; S.airT = .3; let maxDy = 0, py = 0, n = 0, fin = true, minGx = 1e9, maxGx = -1e9, maxGz = -1e9;\n    run({}, 5, t => { if (S.grind !== null) { if (py) maxDy = Math.max(maxDy, Math.abs(S.y - py)); n++; fin = fin && Number.isFinite(S.gx + S.gy + S.gz); maxGz = Math.max(maxGz, S.gz); maxGx = Math.max(maxGx, S.gx); } py = S.y; });\n    const st = evs('grind:start'), en = evs('grind:end');\n    return { starts: st.length, ends: en.length, endReason: en[0] && en[0].reason, startXYZ: st[0] && [r2(st[0].x), r2(st[0].y), r2(st[0].z)], endXYZ: en[0] && [r2(en[0].x), r2(en[0].y), r2(en[0].z)], maxDy: r2(maxDy), frames: n, finite: fin, maxGz: r2(maxGz), maxGx: r2(maxGx), crash: evs('crash').length };\n  }\n  function stairRail() { /* sloped handrail down a stair set, two flights with a landing (chain) */\n    clear(); stairs({ x: 0, hw: 3, z0: 0, n: 8, d: .4, h: -.2, y0: Y0 + 1.6 }); stairs({ x: 0, hw: 3, z0: 5, n: 8, d: .4, h: -.2, y0: Y0 + 1.6 - 1.6 + 0 - 0, id: 'st2' });\n    W.addRail({ a: [1.2, Y0 + 2.5, 0], b: [1.2, Y0 + 1.0 + .9, 3.2], kind: 'rail', id: 'S1', chain: 'c' }); W.addRail({ a: [1.2, Y0 + 1.9, 3.2], b: [1.2, Y0 + .9, 6.4], kind: 'rail', id: 'S2', chain: 'c' }); PHYS.rebuild();\n    reset(1.2, -3, 0, 8); S.air = 1; S.y = Y0 + 2.9; S.vy = -.5; S.airT = .3; let n = 0, fin = true, pg = null, steps = 0, maxStep = 0;\n    run({}, 4, t => { if (S.grind !== null) { n++; fin = fin && Number.isFinite(S.gx + S.gy + S.gz); if (pg) maxStep = Math.max(maxStep, Math.hypot(S.gx - pg[0], S.gy - pg[1], S.gz - pg[2])); pg = [S.gx, S.gy, S.gz]; } });\n    const st = evs('grind:start'), en = evs('grind:end');\n    return { starts: st.length, ends: en.length, frames: n, finite: fin, maxStep: r2(maxStep), startXYZ: st[0] && [r2(st[0].x), r2(st[0].y), r2(st[0].z)], endXYZ: en[0] && [r2(en[0].x), r2(en[0].y), r2(en[0].z)], endReason: en[0] && en[0].reason, v: r2(S.v), crash: evs('crash').length };\n  }\n  function stairRide() {\n    clear(); box({ x0: -3, x1: 3, z0: -12, z1: 0, y: Y0 + 2.7 }); stairs({ x: 0, hw: 3, z0: 0, n: 10, d: .4, h: -.27, y0: Y0 + 2.7 });\n    reset(0, -6, 0, 6); S.y = Y0 + 2.7; let airs = 0, maxSusp = 0, ys = [];\n    run({}, 4, () => { if (S.air) airs++; maxSusp = Math.max(maxSusp, S.susp); if (S.z > .6 && S.z < 3.4) ys.push(S.y); });\n    let dmax = 0; for (let i = 1; i < ys.length; i++) dmax = Math.max(dmax, Math.abs(ys[i] - ys[i - 1]));\n    return { airs, crash: evs('crash').length, takeoff: evs('takeoff').length, maxSusp: r2(maxSusp), dmax: r2(dmax), y: r2(S.y), z: r2(S.z) };\n  }\n  function all() { flat(true); const o = {}; o.air = qpAir(11); o.slow = slow(); o.carve = carve(); o.dropIn = dropIn(); o.rollIn = rollIn(); o.kicker = kicker(); o.pump = pump(); o.stall = stallCoping(); o.stallJump = stallJump(); return o; }\n  function allFlow() { flat(true); const o = {}; o.ledge = ledge(); o.ledgeHop = ledgeHop(); o.kink = kinked(); o.stairRail = stairRail(); o.stairs = stairRide(); return o; }\n  /* visual quarter pipe (QA shots only): extruded wood profile matching the analytic surface */\n  let visMesh = null;\n  function visQP(o) {\n    o = Object.assign({}, QP, o || {}); const R = o.R, lip = o.y0 + R + (o.vl || 0), hw = o.hw, sh = new THREE.Shape(), n = 24;\n    sh.moveTo(0, o.y0 - .4); sh.lineTo(0, o.y0); for (let i = 1; i <= n; i++) { const a = i / n * PI_ / 2; sh.lineTo(R * Math.sin(a), o.y0 + R * (1 - Math.cos(a))); }\n    sh.lineTo(R, lip); sh.lineTo(R + 4, lip); sh.lineTo(R + 4, o.y0 - .4); sh.lineTo(0, o.y0 - .4);\n    const g = new THREE.ExtrudeGeometry(sh, { depth: hw * 2, bevelEnabled: false }); g.translate(0, 0, -hw); g.rotateY(-PI_ / 2);\n    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xd98a3d, roughness: .8 })); m.castShadow = m.receiveShadow = true; sc.add(m);\n    const cop = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, .12, .16), new THREE.MeshStandardMaterial({ color: 0xcc2222, roughness: .5 })); cop.position.set(0, lip + .02, R); sc.add(cop);\n    const fl = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0xb8b4aa, roughness: .9 })); fl.rotation.x = -PI_ / 2; fl.position.set(0, o.y0 + .01, -10); sc.add(fl);\n    visMesh = [m, cop, fl]; return visMesh;\n  }\n  function visOff() { if (visMesh) visMesh.forEach(m => sc.remove(m)); visMesh = null; }\n  /* world-fixed side camera */\n  let camOn = null;\n  function sideCam(c) { camOn = c; if (!sideCam.h) { sideCam.h = GAME.hook('frame', () => { if (!camOn) return; cam.position.set(camOn.x, camOn.y != null ? camOn.y : S.y + camOn.h, S.z + (camOn.dz || 0)); cam.lookAt(0, camOn.y != null ? Math.max(camOn.y - 1.5, S.y - .5) : S.y + (camOn.look == null ? .8 : camOn.look), S.z + (camOn.lz || 0)); if (camOn.fov) { cam.fov = camOn.fov; cam.updateProjectionMatrix(); } }, 42); } }\n  const COND = {\n    up: () => PHYS.tp && S.y > Y0 + 1.6 && S.v > 4,\n    launch: () => S.air && S.y > Y0 + 3.7 + .7,\n    apex: () => S.air && S.vy < .4 && S.y > Y0 + 3.7 + 1,\n    down: () => S.air && S.vy < -3.2,\n    back: () => PHYS.tp && !S.air && S.y < Y0 + 3.7 - 1.3 && S.airT === 0 && evs('land').length > 0\n  };\n  function until(name) { run({}, 8, () => COND[name]()); return { y: r2(S.y), z: r2(S.z), v: r2(S.v), h: r2(S.h), air: S.air, name }; }\n  function shotPrep(v0) { flat(true, .03); clear(); visQP(); qp(QP); reset(0, -25, 0, v0 || 11); sideCam({ x: 14, y: 5.2, fov: 55 }); return 1; }\n  return { until, shotPrep, visQP, visOff, sideCam, flat, clear, qp, box, slope, stairs, reset, run, qpAir, dropIn, rollIn, kicker, carve, slow, stallCoping, stallJump, pump, ledge, ledgeHop, kinked, stairRail, stairRide, all, allFlow, ev: () => ev, evs, r2, get Y0() { return Y0; }, get LIP() { return Y0 + 3.7; }, QP };\n})();\n\n;1"
+ },
+ {
+  "eval": "GAME.setState('pause'); 1"
+ },
+ {
+  "eval": "(()=>{W01X.flat(true,.03);W01X.clear();const vm=W01X.visQP();const keep=new Set(vm);sc.children.forEach(c=>{if(c.isLight||keep.has(c)||c===piv||c.name==='FX_particles'||c.name==='FX_quads')return;let has=false;c.traverse(o=>{if(o===piv)has=true});if(!has&&(c.isMesh||c.isGroup||c.isPoints)&&c.visible){c.visible=false}});W01X.qp(W01X.QP);W01X.reset(0,-25,0,11);CAMERA.snap();return 1})()"
+ },
+ {
+  "wait": 1500
+ },
+ {
+  "shot": "v0-roll"
+ },
+ {
+  "eval": "JSON.stringify(W01X.until('up'))"
+ },
+ {
+  "wait": 1800
+ },
+ {
+  "shot": "v1-upwall"
+ },
+ {
+  "eval": "JSON.stringify([CAMERA.state.slope,CAMERA.state.pitch,CAMERA.state.dist,CAMERA.state.allow,cam.position.y,S.y,S.z,cam.position.z,H(S.x,S.z+1.3),H(S.x,S.z-.8)])"
+ },
+ {
+  "eval": "JSON.stringify([W01X.until('launch'),S.h,S.camH])"
+ },
+ {
+  "wait": 1800
+ },
+ {
+  "shot": "v2-launch"
+ },
+ {
+  "eval": "JSON.stringify([W01X.until('apex'),S.h,S.camH])"
+ },
+ {
+  "wait": 1800
+ },
+ {
+  "shot": "v3-apex"
+ },
+ {
+  "assert": "Math.abs(Math.atan2(Math.sin(CAMERA.state.yaw-S.camH),Math.cos(CAMERA.state.yaw-S.camH)))<.6",
+  "msg": "camera yaw follows S.camH (no 180 swing) at the apex"
+ },
+ {
+  "eval": "JSON.stringify([W01X.until('down'),S.h,S.camH])"
+ },
+ {
+  "wait": 1800
+ },
+ {
+  "shot": "v4-down"
+ },
+ {
+  "eval": "JSON.stringify([W01X.until('back'),S.h,S.camH])"
+ },
+ {
+  "wait": 1800
+ },
+ {
+  "shot": "v5-back"
+ },
+ {
+  "assert": "Math.abs(Math.atan2(Math.sin(CAMERA.state.yaw-S.camH),Math.cos(CAMERA.state.yaw-S.camH)))<.6",
+  "msg": "camera still behind the rider after landing"
+ },
+ {
+  "eval": "CAMERA.visible(false).inFrame"
+ },
+ {
+  "assert": "CAMERA.visible(false).inFrame",
+  "msg": "rider in frame after the vert air"
+ }
+]
