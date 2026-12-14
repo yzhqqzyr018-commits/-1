@@ -254,9 +254,10 @@ let cameraYaw = 0, cameraPitch = 0, cameraDrag = null;
   attachCameraDrag();
 
   /* ================= rig ================= */
-  const st = { slope: 0, slopeHold: 0, whip: 0, lastH: 0, yaw: 0, pitch: .2, dist: 5, pivY: 0, dip: 0, fov: 60, oYaw: 0, oPitch: 0, zone: 0, air: 0, snap: true,
+  const OFFS = [.5, -.5, 1.0, -1.0];
+  const st = { bias: 0, biasT: 0, slope: 0, slopeHold: 0, whip: 0, lastH: 0, yaw: 0, pitch: .2, dist: 5, pivY: 0, dip: 0, fov: 60, oYaw: 0, oPitch: 0, zone: 0, air: 0, snap: true,
     shakeT: 0, shakeA: 0, ceil: Infinity, allow: 99, frame: 0 };
-  const vel = { slope: 0, pivY: 0, dip: 0, dist: 0, fov: 0, pitch: 0, oYaw: 0, oPitch: 0 };
+  const vel = { bias: 0, slope: 0, pivY: 0, dip: 0, dist: 0, fov: 0, pitch: 0, oYaw: 0, oPitch: 0 };
   const look = new T.Vector3(), camPos = new T.Vector3(), shake = new T.Vector3();
   function snap() { st.snap = true; }
   GAME.on('respawn', snap);
@@ -367,7 +368,20 @@ let cameraYaw = 0, cameraPitch = 0, cameraDrag = null;
     st.pitch = st.snap ? pitchT : damp(st.pitch, pitchT, vel, 'pitch', .18, dt);
     if (st.ceil < Infinity) { const room = st.ceil - cfg.ceilingGap - st.pivY, pm = Math.asin(clamp(room / Math.max(st.dist, 1), -1, 1)); if (st.pitch > pm) { st.pitch = pm; vel.pitch = 0; } }
     /* camera direction (from the pivot) */
-    const yawC = st.yaw + st.oYaw, cp = Math.cos(st.pitch), dx = -Math.sin(yawC) * cp, dy = Math.sin(st.pitch), dz = -Math.cos(yawC) * cp;
+    const cp = Math.cos(st.pitch), dy = Math.sin(st.pitch), yaw0 = st.yaw + st.oYaw;
+    /* cramped (wall / overpass beside the rider): prefer swinging the camera around the rider to the side with more room
+       instead of pulling in. The bias is damped, so there is no popping. */
+    let biasT = 0;
+    if (IX.ready && !crashing && (st.frame & 1) === 1) {
+      const a0 = allowedDist(S.x, pivY, S.z, -Math.sin(yaw0 + st.bias) * cp, dy, -Math.cos(yaw0 + st.bias) * cp, distT);
+      if (a0 < 2.9) {
+        let best = a0, bo = st.bias;
+        for (let i = 0; i < 4; i++) { const o = OFFS[i], a = allowedDist(S.x, pivY, S.z, -Math.sin(yaw0 + o) * cp, dy, -Math.cos(yaw0 + o) * cp, distT) - .5 * Math.abs(o - st.bias) * .5; if (a > best + .4) { best = a; bo = o; } }
+        st.biasT = bo;
+      } else st.biasT = 0;
+    }
+    st.bias = st.snap ? 0 : damp(st.bias, st.biasT, vel, 'bias', .4, dt);
+    const yawC = yaw0 + st.bias, dx = -Math.sin(yawC) * cp, dz = -Math.cos(yawC) * cp;
     /* collision: instant pull-in, smooth ease-out */
     const allow = Math.max(cfg.minDist, IX.ready ? allowedDist(S.x, pivY, S.z, dx, dy, dz, distT) : allowedDist2D(S.x, S.z, dx, dz, distT));
     st.allow = allow;
