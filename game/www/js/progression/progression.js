@@ -47,6 +47,8 @@ window.PROG = (function () {
       desc: 'Electric and nimble: explosive acceleration and sharp turning for tight park lines.', descHe: 'חשמלי וזריז: האצה מתפרצת ופניות חדות לקווים צרים בפארק.' },
     { id: 'atlas', name: 'ATLAS', nameHe: 'אטלס', price: 2500, level: 7, hue: 40, upMul: 1.8, stats: { topSpeed: 8, accel: 1.1, handling: 1.1, jump: 1.4, spin: 0.9 },
       desc: 'Heavy-duty frame with long-travel suspension. Huge jumps and rock-solid landings.', descHe: 'שלדה חזקה עם מתלים ארוכים. קפיצות ענק ונחיתות יציבות.' },
+    { id: 'pro', name: 'ESP PRO STUNT', nameHe: 'ESP פרו סטאנט', price: 3500, level: 8, hue: 0, upMul: 2, stats: { topSpeed: 6, accel: 1.25, handling: 1.3, jump: 1.3, spin: 1.5 },
+      desc: 'A real park scooter: one-piece bar, 110 mm teal wheels and a deck built to whip. Fastest spins and tailwhips in the garage.', descHe: 'קורקינט פארק אמיתי: כידון מקשה אחת, גלגלי 110 מ"מ בטורקיז וסיפון שנבנה לטיילוויפ. הסיבובים המהירים במוסך.' },
     { id: 'phantom', name: 'PHANTOM', nameHe: 'פנטום', price: 5000, level: 10, hue: 270, upMul: 2.2, stats: { topSpeed: 34, accel: 1.6, handling: 1.2, jump: 1.2, spin: 1.25 },
       desc: 'The flagship. Top speed, grip and spin all beyond the rest of the garage.', descHe: 'הדגל. מהירות, אחיזה וסיבוב שמעל כל השאר.' }
   ];
