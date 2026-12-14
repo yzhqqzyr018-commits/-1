@@ -64,8 +64,9 @@ function drawWorldMap(ctx, w, h, labels, view) {
   const redraw = () => drawWorldMap(mapCanvas.getContext('2d'), mapCanvas.width, mapCanvas.height, true);
   window.openWorldMap = function () { for (const n in k) k[n] = 0; UI.open('WM', 'flex'); resizeWorldMap(); };
   window.closeWorldMap = function () { UI.close('WM'); };
-  function go(where) { teleport(where); closeWorldMap(); if (GAME.state === 'pause') UI.resume(); pop(UI.t(where === 'city' ? 'map.tp.city' : 'map.tp.park')); }
+  function go(where) { teleport(where); closeWorldMap(); if (GAME.state === 'pause') UI.resume(); pop(UI.t(where === 'city' ? 'map.tp.city' : where === 'summit' ? 'map.tp.summit' : 'map.tp.park')); }
   $('tpPark').onclick = () => go('park'); $('tpCity').onclick = () => go('city');
+  const ts = $('tpSummit'); if (ts) ts.onclick = () => go('summit');
   $('M').addEventListener('click', openWorldMap); $('mapClose').addEventListener('click', closeWorldMap);
   mapOverlay.addEventListener('click', e => { if (e.target === mapOverlay) closeWorldMap(); });
   function resizeWorldMap() {

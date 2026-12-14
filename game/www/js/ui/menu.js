@@ -17,8 +17,11 @@
   setTimeout(() => { if (!ready) { ready = true; go.disabled = false; hero(playing ? 'menu.resume' : 'menu.go'); } }, 60000);   /* failsafe: never lock the player out */
 
   UI.play = function () {
-    if (!playing) GAME.emit('game:start', {});
+    const first = !playing;
+    if (first) GAME.emit('game:start', {});
     playing = true; O.style.display = 'none'; GAME.setState('play'); hero('menu.resume'); GAME.emit('ui:resume', {});
+    /* Director glue: FREE RIDE opens in ESP Summit Park (W2) when it exists */
+    if (first && window.teleport && GAME.world && GAME.world.spawns && GAME.world.spawns.summit) { try { teleport('summit'); } catch (e) { console.warn('[menu] summit start', e); } }
   };
   UI.showMenu = function () {
     ['SET', 'SHOP', 'MOD', 'PRF', 'WM', 'RES', 'PAU', 'hp'].forEach(s => UI.isOpen(s) && UI.close(s));

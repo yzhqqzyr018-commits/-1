@@ -142,7 +142,7 @@
 .wm-legend{display:flex;justify-content:center;gap:calc(14px*var(--m))}
 .wm-legend button{display:flex;align-items:center;gap:8px;height:calc(40px*var(--m));padding:0 calc(22px*var(--m));border-radius:999px;border:1.5px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);font:900 calc(12px*var(--m))/1 var(--ff);letter-spacing:.1em}
 .wm-legend button:active{background:var(--lime);color:#0d1706}.wm-legend i{width:12px;height:12px;border-radius:4px;display:inline-block}
-.park-dot{background:#9ca4aa}.city-dot{background:var(--cy)}
+.park-dot{background:#9ca4aa}.city-dot{background:var(--cy)}.summit-dot{background:#c2652a}
 
 /* pause: compact tile grid */
 .pcard.pause{width:min(94vw,calc(470px*var(--m)))}

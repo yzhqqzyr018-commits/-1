@@ -31,7 +31,7 @@
     'how.title': 'HOW TO PLAY', 'how.t': 'Throttle: accelerate. In the air: hold to level out and land perfect.', 'how.b': 'Brake. In the air: backflip.', 'how.lr': 'Steer. In the air: spin 180, 360, 540.',
     'how.j': 'Jump. Press just before landing for a bunny-hop.', 'how.w': 'Wheelie boost. Alone at low speed: manual. In the air + brake: frontflip.', 'how.x': 'TRICK in the air: tailwhip. Throttle first: barspin. Tap again for doubles.',
     'how.nh': 'Hold in the air: no-hander. With TRICK: superman.', 'how.oh': 'Hold in the air: one-hander.', 'how.cash': 'Land clean to earn cash and XP. Spend it in the Garage.',
-    'map.title': 'WORLD MAP', 'map.sub': 'TAP A DESTINATION TO TELEPORT', 'map.park': 'SKATEPARK', 'map.city': 'CITY', 'map.tp.park': 'Teleported to the skatepark', 'map.tp.city': 'Teleported to the city'
+    'map.title': 'WORLD MAP', 'map.sub': 'TAP A DESTINATION TO TELEPORT', 'map.park': 'SKATEPARK', 'map.city': 'CITY', 'map.tp.park': 'Teleported to the skatepark', 'map.tp.city': 'Teleported to the city', 'map.summit': 'SUMMIT PARK', 'map.tp.summit': 'Welcome to ESP Summit Park'
   };
   const he = {
     'menu.go': 'רכיבה חופשית', 'menu.go.sub': 'סקייטפארק + עיר', 'menu.modes': 'אתגרים', 'menu.garage': 'מוסך', 'menu.profile': 'פרופיל', 'menu.settings': 'הגדרות', 'menu.how': 'איך משחקים',
@@ -63,7 +63,7 @@
     'how.title': 'איך משחקים', 'how.t': 'גז: האצה. באוויר: החזקה מיישרת לנחיתה מושלמת.', 'how.b': 'בלם. באוויר: סלטה אחורית.', 'how.lr': 'היגוי. באוויר: ספין 180, 360, 540.',
     'how.j': 'קפיצה. לחיצה רגע לפני הנחיתה = קפיצת ארנב.', 'how.w': 'וילי עם בוסט. לבד במהירות נמוכה: מנואל. באוויר + בלם: סלטה קדימה.', 'how.x': 'טריק באוויר: טייל-וויפ. גז קודם: בארספין. לחיצה נוספת לכפול.',
     'how.nh': 'החזקה באוויר: ללא ידיים. עם טריק: סופרמן.', 'how.oh': 'החזקה באוויר: יד אחת.', 'how.cash': 'נחתו נקי כדי להרוויח כסף וניסיון. בזבזו במוסך.',
-    'map.title': 'מפת העולם', 'map.sub': 'לחצו על יעד כדי לעבור אליו', 'map.park': 'סקייטפארק', 'map.city': 'עיר', 'map.tp.park': 'עברת לסקייטפארק', 'map.tp.city': 'עברת לעיר'
+    'map.title': 'מפת העולם', 'map.sub': 'לחצו על יעד כדי לעבור אליו', 'map.park': 'סקייטפארק', 'map.city': 'עיר', 'map.tp.park': 'עברת לסקייטפארק', 'map.tp.city': 'עברת לעיר', 'map.summit': 'סאמיט פארק', 'map.tp.summit': 'ברוכים הבאים לסאמיט פארק'
   };
   Object.assign(UI.dict.en, en); Object.assign(UI.dict.he, he);
 })();
