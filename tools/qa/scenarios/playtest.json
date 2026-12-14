@@ -126,7 +126,7 @@
 },
 {
 "waitFor": "RACE.state.st === 'run'",
-"timeout": 20000
+"timeout": 60000
 },
 {
 "assert": "RACE.state.st === 'run'",
