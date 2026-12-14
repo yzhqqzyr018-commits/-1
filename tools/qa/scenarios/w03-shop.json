@@ -1,0 +1,82 @@
+[
+{
+"waitFor": "window.cityReady && window.parkReady && window.SCOOTERS && SCOOTERS.ids.length>=5 && THREE",
+"timeout": 180000,
+"required": true
+},
+{
+"eval": "(()=>{\n if(window.__shop) return 'exists';\n const cv=document.createElement('canvas'); cv.width=398; cv.height=298; cv.style.cssText='position:fixed;left:0;top:0;width:398px;height:298px;z-index:99999';\n document.body.appendChild(cv);\n const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:false,preserveDrawingBuffer:true}); r.setSize(398,298,false); r.outputEncoding=THREE.sRGBEncoding; r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.0; r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap;\n const s=new THREE.Scene(); const cam2=new THREE.PerspectiveCamera(32,398/298,.1,50);\n const hemi=new THREE.HemisphereLight(0xbfd0ff,0x181018,.55); s.add(hemi);\n const key=new THREE.DirectionalLight(0xffffff,1.5); key.position.set(2.5,3.5,3); key.castShadow=true; key.shadow.mapSize.set(1024,1024); const sc2=key.shadow.camera; sc2.left=-1.5;sc2.right=1.5;sc2.top=1.5;sc2.bottom=-1.5; s.add(key);\n const rimA=new THREE.PointLight(0xffffff,1.2,8), rimB=new THREE.PointLight(0xffffff,1.0,8); rimA.position.set(-2.4,1.8,-1.6); rimB.position.set(2.4,1.6,-2.0); s.add(rimA,rimB);\n const floor=new THREE.Mesh(new THREE.CircleGeometry(1.7,48),new THREE.MeshStandardMaterial({color:0x050507,roughness:.55,metalness:.2})); floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; s.add(floor);\n const ring=new THREE.Mesh(new THREE.RingGeometry(.98,1.03,64),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.55})); ring.rotation.x=-Math.PI/2; ring.position.y=.003; s.add(ring);\n window.__shop={r,s,cam:cam2,rimA,rimB,ring,hemi,cur:null,bgc:null};\n return 'ok';})()"
+},
+{
+"eval": "(((id,c1,c2)=>{const S2=window.__shop; if(S2.cur){S2.s.remove(S2.cur);S2.cur=null}\n const m=SCOOTERS.build(id); m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}}); m.rotation.y=-.62; S2.s.add(m); S2.cur=m;\n const cvb=document.createElement('canvas'); cvb.width=2; cvb.height=256; const x=cvb.getContext('2d'); const g=x.createLinearGradient(0,0,0,256); g.addColorStop(0,'#05060a'); g.addColorStop(.62,c2); g.addColorStop(1,'#030304'); x.fillStyle=g; x.fillRect(0,0,2,256);\n const bt=new THREE.CanvasTexture(cvb); bt.encoding=THREE.sRGBEncoding; S2.s.background=bt;\n S2.rimA.color.set(c1); S2.rimB.color.set(c1); S2.ring.material.color.set(c1); S2.hemi.color.set(c1); S2.hemi.intensity=.35;\n const bb=new THREE.Box3().setFromObject(m), cen=bb.getCenter(new THREE.Vector3()); const k=Math.max(.5,Math.min(1,bb.max.y/1.2)); S2.cam.position.set(cen.x+2.3*k,.25+.75*k,cen.z+3.05*k); S2.cam.lookAt(cen.x,.66*k,cen.z); S2.cam.updateProjectionMatrix();\n S2.r.render(S2.s,S2.cam); S2.r.render(S2.s,S2.cam); return id+' '+JSON.stringify(SCOOTERS.info(id)); }))('classic','#2fe0c0','#0b2a2a')"
+},
+{
+"wait": 1500
+},
+{
+"eval": "(()=>{__shop.r.render(__shop.s,__shop.cam);1})()"
+},
+{
+"shot": "shop-classic"
+},
+{
+"eval": "(((id,c1,c2)=>{const S2=window.__shop; if(S2.cur){S2.s.remove(S2.cur);S2.cur=null}\n const m=SCOOTERS.build(id); m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}}); m.rotation.y=-.62; S2.s.add(m); S2.cur=m;\n const cvb=document.createElement('canvas'); cvb.width=2; cvb.height=256; const x=cvb.getContext('2d'); const g=x.createLinearGradient(0,0,0,256); g.addColorStop(0,'#05060a'); g.addColorStop(.62,c2); g.addColorStop(1,'#030304'); x.fillStyle=g; x.fillRect(0,0,2,256);\n const bt=new THREE.CanvasTexture(cvb); bt.encoding=THREE.sRGBEncoding; S2.s.background=bt;\n S2.rimA.color.set(c1); S2.rimB.color.set(c1); S2.ring.material.color.set(c1); S2.hemi.color.set(c1); S2.hemi.intensity=.35;\n const bb=new THREE.Box3().setFromObject(m), cen=bb.getCenter(new THREE.Vector3()); const k=Math.max(.5,Math.min(1,bb.max.y/1.2)); S2.cam.position.set(cen.x+2.3*k,.25+.75*k,cen.z+3.05*k); S2.cam.lookAt(cen.x,.66*k,cen.z); S2.cam.updateProjectionMatrix();\n S2.r.render(S2.s,S2.cam); S2.r.render(S2.s,S2.cam); return id+' '+JSON.stringify(SCOOTERS.info(id)); }))('blaze','#ff5a2a','#2a0d06')"
+},
+{
+"wait": 1500
+},
+{
+"eval": "(()=>{__shop.r.render(__shop.s,__shop.cam);1})()"
+},
+{
+"shot": "shop-blaze"
+},
+{
+"eval": "(((id,c1,c2)=>{const S2=window.__shop; if(S2.cur){S2.s.remove(S2.cur);S2.cur=null}\n const m=SCOOTERS.build(id); m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}}); m.rotation.y=-.62; S2.s.add(m); S2.cur=m;\n const cvb=document.createElement('canvas'); cvb.width=2; cvb.height=256; const x=cvb.getContext('2d'); const g=x.createLinearGradient(0,0,0,256); g.addColorStop(0,'#05060a'); g.addColorStop(.62,c2); g.addColorStop(1,'#030304'); x.fillStyle=g; x.fillRect(0,0,2,256);\n const bt=new THREE.CanvasTexture(cvb); bt.encoding=THREE.sRGBEncoding; S2.s.background=bt;\n S2.rimA.color.set(c1); S2.rimB.color.set(c1); S2.ring.material.color.set(c1); S2.hemi.color.set(c1); S2.hemi.intensity=.35;\n const bb=new THREE.Box3().setFromObject(m), cen=bb.getCenter(new THREE.Vector3()); const k=Math.max(.5,Math.min(1,bb.max.y/1.2)); S2.cam.position.set(cen.x+2.3*k,.25+.75*k,cen.z+3.05*k); S2.cam.lookAt(cen.x,.66*k,cen.z); S2.cam.updateProjectionMatrix();\n S2.r.render(S2.s,S2.cam); S2.r.render(S2.s,S2.cam); return id+' '+JSON.stringify(SCOOTERS.info(id)); }))('volt','#2fe0d0','#0a2a30')"
+},
+{
+"wait": 1500
+},
+{
+"eval": "(()=>{__shop.r.render(__shop.s,__shop.cam);1})()"
+},
+{
+"shot": "shop-volt"
+},
+{
+"eval": "(((id,c1,c2)=>{const S2=window.__shop; if(S2.cur){S2.s.remove(S2.cur);S2.cur=null}\n const m=SCOOTERS.build(id); m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}}); m.rotation.y=-.62; S2.s.add(m); S2.cur=m;\n const cvb=document.createElement('canvas'); cvb.width=2; cvb.height=256; const x=cvb.getContext('2d'); const g=x.createLinearGradient(0,0,0,256); g.addColorStop(0,'#05060a'); g.addColorStop(.62,c2); g.addColorStop(1,'#030304'); x.fillStyle=g; x.fillRect(0,0,2,256);\n const bt=new THREE.CanvasTexture(cvb); bt.encoding=THREE.sRGBEncoding; S2.s.background=bt;\n S2.rimA.color.set(c1); S2.rimB.color.set(c1); S2.ring.material.color.set(c1); S2.hemi.color.set(c1); S2.hemi.intensity=.35;\n const bb=new THREE.Box3().setFromObject(m), cen=bb.getCenter(new THREE.Vector3()); const k=Math.max(.5,Math.min(1,bb.max.y/1.2)); S2.cam.position.set(cen.x+2.3*k,.25+.75*k,cen.z+3.05*k); S2.cam.lookAt(cen.x,.66*k,cen.z); S2.cam.updateProjectionMatrix();\n S2.r.render(S2.s,S2.cam); S2.r.render(S2.s,S2.cam); return id+' '+JSON.stringify(SCOOTERS.info(id)); }))('atlas','#ff9a2a','#1f2a0e')"
+},
+{
+"wait": 1500
+},
+{
+"eval": "(()=>{__shop.r.render(__shop.s,__shop.cam);1})()"
+},
+{
+"shot": "shop-atlas"
+},
+{
+"eval": "(((id,c1,c2)=>{const S2=window.__shop; if(S2.cur){S2.s.remove(S2.cur);S2.cur=null}\n const m=SCOOTERS.build(id); m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}}); m.rotation.y=-.62; S2.s.add(m); S2.cur=m;\n const cvb=document.createElement('canvas'); cvb.width=2; cvb.height=256; const x=cvb.getContext('2d'); const g=x.createLinearGradient(0,0,0,256); g.addColorStop(0,'#05060a'); g.addColorStop(.62,c2); g.addColorStop(1,'#030304'); x.fillStyle=g; x.fillRect(0,0,2,256);\n const bt=new THREE.CanvasTexture(cvb); bt.encoding=THREE.sRGBEncoding; S2.s.background=bt;\n S2.rimA.color.set(c1); S2.rimB.color.set(c1); S2.ring.material.color.set(c1); S2.hemi.color.set(c1); S2.hemi.intensity=.35;\n const bb=new THREE.Box3().setFromObject(m), cen=bb.getCenter(new THREE.Vector3()); const k=Math.max(.5,Math.min(1,bb.max.y/1.2)); S2.cam.position.set(cen.x+2.3*k,.25+.75*k,cen.z+3.05*k); S2.cam.lookAt(cen.x,.66*k,cen.z); S2.cam.updateProjectionMatrix();\n S2.r.render(S2.s,S2.cam); S2.r.render(S2.s,S2.cam); return id+' '+JSON.stringify(SCOOTERS.info(id)); }))('phantom','#46f0ff','#0a1c33')"
+},
+{
+"wait": 1500
+},
+{
+"eval": "(()=>{__shop.r.render(__shop.s,__shop.cam);1})()"
+},
+{
+"shot": "shop-phantom"
+},
+{
+"eval": "(((id,c1,c2)=>{const S2=window.__shop; if(S2.cur){S2.s.remove(S2.cur);S2.cur=null}\n const m=SCOOTERS.build(id); m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}}); m.rotation.y=-.62; S2.s.add(m); S2.cur=m;\n const cvb=document.createElement('canvas'); cvb.width=2; cvb.height=256; const x=cvb.getContext('2d'); const g=x.createLinearGradient(0,0,0,256); g.addColorStop(0,'#05060a'); g.addColorStop(.62,c2); g.addColorStop(1,'#030304'); x.fillStyle=g; x.fillRect(0,0,2,256);\n const bt=new THREE.CanvasTexture(cvb); bt.encoding=THREE.sRGBEncoding; S2.s.background=bt;\n S2.rimA.color.set(c1); S2.rimB.color.set(c1); S2.ring.material.color.set(c1); S2.hemi.color.set(c1); S2.hemi.intensity=.35;\n const bb=new THREE.Box3().setFromObject(m), cen=bb.getCenter(new THREE.Vector3()); const k=Math.max(.5,Math.min(1,bb.max.y/1.2)); S2.cam.position.set(cen.x+2.3*k,.25+.75*k,cen.z+3.05*k); S2.cam.lookAt(cen.x,.66*k,cen.z); S2.cam.updateProjectionMatrix();\n S2.r.render(S2.s,S2.cam); S2.r.render(S2.s,S2.cam); return id+' '+JSON.stringify(SCOOTERS.info(id)); }))('pro','#19d1bd','#06201e')"
+},
+{
+"wait": 1500
+},
+{
+"eval": "(()=>{__shop.r.render(__shop.s,__shop.cam);1})()"
+},
+{
+"shot": "shop-pro"
+}
+]

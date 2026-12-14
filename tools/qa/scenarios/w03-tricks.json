@@ -1,0 +1,348 @@
+[
+{
+"waitFor": "window.cityReady && window.parkReady && window.RIDER && RIDER.ready && window.SCOOTERS && SCOOTERS.currentId==='classic'",
+"timeout": 180000,
+"required": true
+},
+{
+"click": "#go"
+},
+{
+"wait": 800
+},
+{
+"eval": "teleport('park')"
+},
+{
+"waitFor": "ANIM.rig.ready && ANIM.scooter.ready",
+"timeout": 30000
+},
+{
+"eval": "document.querySelectorAll('#A,#D,#S,#K,#J,#M,#C,#T,#MB,#P,#W,#toast').forEach(e=>e.style.visibility='hidden'); ANIM.qaCam={yaw:Math.PI/2*0.85,dist:3.0,h:1.2,look:.7}; 1"
+},
+{
+"eval": "GAME.emit('equip',{id:'classic'}); SCOOTERS.currentId"
+},
+{
+"wait": 1500
+},
+{
+"eval": "ANIM.qaTrick={id:'tailwhip',t:0.3,p:0.3,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['tailwhip']>0.93",
+"timeout": 20000
+},
+{
+"wait": 400
+},
+{
+"shot": "classic-tailwhip-30"
+},
+{
+"eval": "ANIM.qaTrick={id:'tailwhip',t:0.62,p:0.62,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['tailwhip']>0.93",
+"timeout": 20000
+},
+{
+"wait": 400
+},
+{
+"shot": "classic-tailwhip-62"
+},
+{
+"eval": "ANIM.qaTrick={id:'barspin',t:0.3,p:0.3,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['barspin']>0.93",
+"timeout": 20000
+},
+{
+"wait": 400
+},
+{
+"shot": "classic-barspin-30"
+},
+{
+"eval": "ANIM.qaTrick={id:'barspin',t:0.6,p:0.6,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['barspin']>0.93",
+"timeout": 20000
+},
+{
+"wait": 400
+},
+{
+"shot": "classic-barspin-60"
+},
+{
+"eval": "ANIM.qaTrick=null;1"
+},
+{
+"assert": "(()=>{const m=SCOOTERS.current;let n=0,tri=0;m.traverse(o=>{if(o.isMesh&&o.visible){n++}});const p=m.userData.parts;return SCOOTERS.currentId==='classic'&&!!p&&!ANIM.scooter.derived&&n<=40})()",
+"msg": "classic: contract parts, rig not derived (no double split)"
+},
+{
+"eval": "GAME.emit('equip',{id:'blaze'}); SCOOTERS.currentId"
+},
+{
+"wait": 1500
+},
+{
+"eval": "ANIM.qaTrick={id:'tailwhip',t:0.3,p:0.3,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['tailwhip']>0.93",
+"timeout": 20000
+},
+{
+"wait": 400
+},
+{
+"shot": "blaze-tailwhip-30"
+},
+{
+"eval": "ANIM.qaTrick={id:'tailwhip',t:0.62,p:0.62,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['tailwhip']>0.93",
+"timeout": 20000
+},
+{
+"wait": 400
+},
+{
+"shot": "blaze-tailwhip-62"
+},
+{
+"eval": "ANIM.qaTrick={id:'barspin',t:0.3,p:0.3,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['barspin']>0.93",
+"timeout": 20000
+},
+{
+"wait": 400
+},
+{
+"shot": "blaze-barspin-30"
+},
+{
+"eval": "ANIM.qaTrick={id:'barspin',t:0.6,p:0.6,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['barspin']>0.93",
+"timeout": 20000
+},
+{
+"wait": 400
+},
+{
+"shot": "blaze-barspin-60"
+},
+{
+"eval": "ANIM.qaTrick=null;1"
+},
+{
+"assert": "(()=>{const m=SCOOTERS.current;let n=0,tri=0;m.traverse(o=>{if(o.isMesh&&o.visible){n++}});const p=m.userData.parts;return SCOOTERS.currentId==='blaze'&&!!p&&!ANIM.scooter.derived&&n<=40})()",
+"msg": "blaze: contract parts, rig not derived (no double split)"
+},
+{
+"eval": "GAME.emit('equip',{id:'volt'}); SCOOTERS.currentId"
+},
+{
+"wait": 1500
+},
+{
+"eval": "ANIM.qaTrick={id:'tailwhip',t:0.3,p:0.3,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['tailwhip']>0.93",
+"timeout": 20000
+},
+{
+"wait": 400
+},
+{
+"shot": "volt-tailwhip-30"
+},
+{
+"eval": "ANIM.qaTrick={id:'tailwhip',t:0.62,p:0.62,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['tailwhip']>0.93",
+"timeout": 20000
+},
+{
+"wait": 400
+},
+{
+"shot": "volt-tailwhip-62"
+},
+{
+"eval": "ANIM.qaTrick={id:'barspin',t:0.3,p:0.3,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['barspin']>0.93",
+"timeout": 20000
+},
+{
+"wait": 400
+},
+{
+"shot": "volt-barspin-30"
+},
+{
+"eval": "ANIM.qaTrick={id:'barspin',t:0.6,p:0.6,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['barspin']>0.93",
+"timeout": 20000
+},
+{
+"wait": 400
+},
+{
+"shot": "volt-barspin-60"
+},
+{
+"eval": "ANIM.qaTrick=null;1"
+},
+{
+"assert": "(()=>{const m=SCOOTERS.current;let n=0,tri=0;m.traverse(o=>{if(o.isMesh&&o.visible){n++}});const p=m.userData.parts;return SCOOTERS.currentId==='volt'&&!!p&&!ANIM.scooter.derived&&n<=40})()",
+"msg": "volt: contract parts, rig not derived (no double split)"
+},
+{
+"eval": "GAME.emit('equip',{id:'atlas'}); SCOOTERS.currentId"
+},
+{
+"wait": 1500
+},
+{
+"eval": "ANIM.qaTrick={id:'tailwhip',t:0.3,p:0.3,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['tailwhip']>0.93",
+"timeout": 20000
+},
+{
+"wait": 400
+},
+{
+"shot": "atlas-tailwhip-30"
+},
+{
+"eval": "ANIM.qaTrick={id:'tailwhip',t:0.62,p:0.62,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['tailwhip']>0.93",
+"timeout": 20000
+},
+{
+"wait": 400
+},
+{
+"shot": "atlas-tailwhip-62"
+},
+{
+"eval": "ANIM.qaTrick={id:'barspin',t:0.3,p:0.3,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['barspin']>0.93",
+"timeout": 20000
+},
+{
+"wait": 400
+},
+{
+"shot": "atlas-barspin-30"
+},
+{
+"eval": "ANIM.qaTrick={id:'barspin',t:0.6,p:0.6,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['barspin']>0.93",
+"timeout": 20000
+},
+{
+"wait": 400
+},
+{
+"shot": "atlas-barspin-60"
+},
+{
+"eval": "ANIM.qaTrick=null;1"
+},
+{
+"assert": "(()=>{const m=SCOOTERS.current;let n=0,tri=0;m.traverse(o=>{if(o.isMesh&&o.visible){n++}});const p=m.userData.parts;return SCOOTERS.currentId==='atlas'&&!!p&&!ANIM.scooter.derived&&n<=40})()",
+"msg": "atlas: contract parts, rig not derived (no double split)"
+},
+{
+"eval": "GAME.emit('equip',{id:'phantom'}); SCOOTERS.currentId"
+},
+{
+"wait": 1500
+},
+{
+"eval": "ANIM.qaTrick={id:'tailwhip',t:0.3,p:0.3,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['tailwhip']>0.93",
+"timeout": 20000
+},
+{
+"wait": 400
+},
+{
+"shot": "phantom-tailwhip-30"
+},
+{
+"eval": "ANIM.qaTrick={id:'tailwhip',t:0.62,p:0.62,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['tailwhip']>0.93",
+"timeout": 20000
+},
+{
+"wait": 400
+},
+{
+"shot": "phantom-tailwhip-62"
+},
+{
+"eval": "ANIM.qaTrick={id:'barspin',t:0.3,p:0.3,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['barspin']>0.93",
+"timeout": 20000
+},
+{
+"wait": 400
+},
+{
+"shot": "phantom-barspin-30"
+},
+{
+"eval": "ANIM.qaTrick={id:'barspin',t:0.6,p:0.6,dur:1,dir:1,count:0};1"
+},
+{
+"waitFor": "ANIM.trickW['barspin']>0.93",
+"timeout": 20000
+},
+{
+"wait": 400
+},
+{
+"shot": "phantom-barspin-60"
+},
+{
+"eval": "ANIM.qaTrick=null;1"
+},
+{
+"assert": "(()=>{const m=SCOOTERS.current;let n=0,tri=0;m.traverse(o=>{if(o.isMesh&&o.visible){n++}});const p=m.userData.parts;return SCOOTERS.currentId==='phantom'&&!!p&&!ANIM.scooter.derived&&n<=40})()",
+"msg": "phantom: contract parts, rig not derived (no double split)"
+}
+]

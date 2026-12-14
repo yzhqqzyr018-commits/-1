@@ -1,0 +1,122 @@
+[
+{
+"waitFor": "window.cityReady && window.parkReady && window.RIDER && RIDER.ready && window.SCOOTERS && SCOOTERS.currentId==='classic'",
+"timeout": 180000,
+"required": true
+},
+{
+"click": "#go"
+},
+{
+"eval": "teleport('park')"
+},
+{
+"waitFor": "ANIM.rig.ready && ANIM.scooter.ready && RIDER.helmet && RIDER.helmet.userData.fitted",
+"timeout": 30000
+},
+{
+"eval": "document.querySelectorAll('#A,#D,#S,#K,#J,#M,#C,#T,#MB,#P,#W,#toast').forEach(e=>e.style.visibility='hidden'); 1"
+},
+{
+"assert": "(()=>{const h=RIDER.helmet;h.children[0].geometry.computeBoundingBox();const g=h.children[0].geometry.boundingBox;return h.parent===RIDER.bones.Head&&g.max.y-h.userData.top>0&&g.max.y-h.userData.top<.045})()",
+"msg": "helmet shell top sits 0-4.5 cm above the skull top, parented to the Head bone"
+},
+{
+"eval": "window.__hc=null; (()=>{const hp=new THREE.Vector3(); GAME.hook('frame',()=>{const c=window.__hc; if(!c||!RIDER.bones.Head) return; ANIM.qaCam=null; RIDER.bones.Head.getWorldPosition(hp); const y=S.h+c.yaw; cam.position.set(hp.x+Math.sin(y)*c.dist, hp.y+c.up, hp.z+Math.cos(y)*c.dist); cam.lookAt(hp.x, hp.y+(c.ly||.05), hp.z); cam.fov=c.fov||28; cam.updateProjectionMatrix();},45)})(); 1"
+},
+{
+"eval": "window.__hc={\"yaw\": 1.5708, \"dist\": 0.7, \"up\": 0.05}"
+},
+{
+"wait": 1500
+},
+{
+"shot": "head-side"
+},
+{
+"eval": "window.__hc={\"yaw\": 0.7, \"dist\": 0.7, \"up\": 0.08}"
+},
+{
+"wait": 1500
+},
+{
+"shot": "head-front34"
+},
+{
+"eval": "window.__hc={\"yaw\": -2.5, \"dist\": 0.8, \"up\": 0.1}"
+},
+{
+"wait": 1500
+},
+{
+"shot": "head-back34"
+},
+{
+"eval": "window.__hc={\"yaw\": 0.3, \"dist\": 0.6, \"up\": 0.45, \"ly\": 0}"
+},
+{
+"wait": 1500
+},
+{
+"shot": "head-top"
+},
+{
+"eval": "window.__hc=null; ANIM.qaCam={yaw:1.5708,dist:3.0,h:1.1,look:.9,fov:38}; 1"
+},
+{
+"wait": 1500
+},
+{
+"shot": "rider-side"
+},
+{
+"eval": "window.__hc=null; ANIM.qaCam={yaw:1.2,dist:2.6,h:1.2,look:1.0,fov:34}; 1"
+},
+{
+"wait": 1500
+},
+{
+"shot": "street-34"
+},
+{
+"eval": "ANIM.qaCam=null; window.__hc={yaw:.8,dist:1.7,up:-.25,ly:-.3,fov:34}; 1"
+},
+{
+"wait": 1500
+},
+{
+"shot": "street-upper"
+},
+{
+"eval": "window.__hc={yaw:-.4,dist:1.5,up:-.6,ly:-.7,fov:34}; 1"
+},
+{
+"wait": 1500
+},
+{
+"shot": "street-legs"
+},
+{
+"eval": "RIDER.setSkin(3); RIDER.setOutfit('helmet'); window.__hc={yaw:.9,dist:1.6,up:-.2,ly:-.25,fov:36}; 1"
+},
+{
+"wait": 1500
+},
+{
+"shot": "helmet-outfit"
+},
+{
+"assert": "RIDER.outfit==='helmet'",
+"msg": "helmet option works"
+},
+{
+"eval": "RIDER.setSkin(0); RIDER.setOutfit('street'); 1"
+},
+{
+"assert": "RIDER.outfit==='street'",
+"msg": "street default restored"
+},
+{
+"eval": "(()=>{const o=[];RIDER.model.traverse(m=>{if(m.isMesh&&m.material&&!o.includes(m.material.name))o.push(m.material.name+' r'+m.material.roughness+' m'+m.material.metalness)});return o.join('; ')})()"
+}
+]

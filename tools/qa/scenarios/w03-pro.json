@@ -1,0 +1,79 @@
+[
+{
+"waitFor": "window.cityReady && window.parkReady && window.RIDER && RIDER.ready && window.SCOOTERS && SCOOTERS.currentId==='classic'",
+"timeout": 180000,
+"required": true
+},
+{
+"click": "#go"
+},
+{
+"wait": 800
+},
+{
+"eval": "teleport('park')"
+},
+{
+"wait": 1000
+},
+{
+"eval": "document.querySelectorAll('#A,#D,#S,#K,#J,#M,#C,#T,#MB,#P,#W,#toast').forEach(e=>e.style.visibility='hidden'); RIDER.model.visible=false; GAME.emit('equip',{id:'pro'}); window.__qaCam={yaw:Math.PI/2,pitch:.05,dist:1.6,h:.45,fov:34,oz:0}; GAME.hook('frame',()=>{const c=window.__qaCam; if(!c) return; const y=S.h+c.yaw, cp=Math.cos(c.pitch); const tx=S.x+Math.sin(S.h)*(c.oz||0), tz=S.z+Math.cos(S.h)*(c.oz||0); cam.position.set(tx+Math.sin(y)*c.dist*cp, S.y+c.h+Math.sin(c.pitch)*c.dist, tz+Math.cos(y)*c.dist*cp); cam.lookAt(tx, S.y+c.h-.1, tz); cam.fov=c.fov; cam.updateProjectionMatrix();},45); SCOOTERS.currentId"
+},
+{
+"wait": 1500
+},
+{
+"assert": "SCOOTERS.currentId==='pro' && SCOOTERS.current.userData.stunt===true && ['deck','steer','bar','forkF','wheelF','wheelR'].every(k=>SCOOTERS.current.userData.parts[k])",
+"msg": "pro: equipped, stunt nodes present"
+},
+{
+"assert": "(()=>{const u=SCOOTERS.current.userData;return u.stats.tris<25000&&u.stats.draws<=12&&Math.abs(u.wheelRadius-.055)<.001})()",
+"msg": "pro budget + 110mm wheels"
+},
+{
+"assert": "(()=>{const p=SCOOTERS.current.userData.parts;const a=new THREE.Vector3(0,1,0).applyQuaternion(p.deck.getWorldQuaternion(new THREE.Quaternion()));const b=new THREE.Vector3(0,1,0).applyQuaternion(p.steer.getWorldQuaternion(new THREE.Quaternion()));return a.angleTo(b)<.01})()",
+"msg": "pro: deck local Y == steer axis (headtube)"
+},
+{
+"eval": "JSON.stringify(SCOOTERS.info('pro'))"
+},
+{
+"shot": "pro-side"
+},
+{
+"eval": "window.__qaCam={yaw:.9,pitch:.2,dist:1.4,h:.5,fov:34,oz:.05}"
+},
+{
+"wait": 1200
+},
+{
+"shot": "pro-34"
+},
+{
+"eval": "window.__qaCam={yaw:2.4,pitch:.25,dist:1.4,h:.5,fov:34,oz:-.05}"
+},
+{
+"wait": 1200
+},
+{
+"shot": "pro-rear34"
+},
+{
+"eval": "window.__qaCam={yaw:1.2,pitch:.15,dist:.7,h:.78,fov:34,oz:.28}"
+},
+{
+"wait": 1200
+},
+{
+"shot": "pro-bar"
+},
+{
+"eval": "(()=>{const p=SCOOTERS.current.userData.parts;const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),1.2);p.deck.userData.restQ=p.deck.quaternion.clone();window.__whip=GAME.hook('frame',()=>{p.deck.quaternion.copy(p.deck.userData.restQ).multiply(q)},21);return 1})(); window.__qaCam={yaw:Math.PI/2,pitch:.9,dist:1.7,h:.45,fov:34,oz:0}"
+},
+{
+"wait": 1500
+},
+{
+"shot": "pro-whip90"
+}
+]
