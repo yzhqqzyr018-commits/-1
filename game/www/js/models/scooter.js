@@ -288,7 +288,7 @@ const CLASSIC = (function () {
   }
   const bakeable = m => !m.map && !m.emissiveMap && !m.normalMap && !m.roughnessMap && !m.metalnessMap && !m.aoMap && !m.transparent && m.opacity >= .999 && m.emissive.getHex() === 0 && !m.alphaTest && m.color;   /* the GLB marks every material double-sided: baked into a double-sided clone of the uber material */
   let classicUber = null;
-  function uber2() { if (classicUber) return classicUber; const u = SKIT.material(); classicUber = u.clone(); classicUber.onBeforeCompile = u.onBeforeCompile; classicUber.customProgramCacheKey = () => 'w03-uber-1-ds'; classicUber.side = T.DoubleSide; classicUber.name = 'W3.classicUber'; return classicUber; }
+  function uber2() { if (classicUber) return classicUber; const u = SKIT.material(); classicUber = u.clone(); classicUber.onBeforeCompile = u.onBeforeCompile; classicUber.customProgramCacheKey = () => 'w03-uber-1-ds|g' + ((window.RENDER && RENDER.gradeKey) || ''); classicUber.side = T.DoubleSide; classicUber.name = 'W3.classicUber'; return classicUber; }
   function build(model) {
     const { w, meshes, comps } = analyse(model), { F, R } = classify(comps);
     /* feet / grips measured on the model: deck top = highest deck component top between the wheels */

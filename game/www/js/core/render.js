@@ -224,7 +224,10 @@ cubeRT.texture.encoding = T.sRGBEncoding;     // stored values are display value
      after the curve  contrast -> saturation -> warmth split-tone -> shadowTint  (docs/art/LOOK.md). Constants are baked from GAME.look;
      a change (rare) bumps the program cache key and recompiles materials once. low tier = plain ACES. */
   const CHUNK0 = T.ShaderChunk.tonemapping_pars_fragment; let gradeKey = '';
-  T.Material.prototype.customProgramCacheKey = function () { return gradeKey; };
+  /* keep three's own key (onBeforeCompile source) and append the grade, so patched materials never share a program;
+     materials with their own instance key read R.gradeKey (scooter uber) */
+  const CK0 = T.Material.prototype.customProgramCacheKey;
+  T.Material.prototype.customProgramCacheKey = function () { return CK0.call(this) + '|g' + gradeKey; };
   const f3 = n => (+n).toFixed(4);
   function applyGrade(L) {
     const t = R.tier, sat = L.saturation == null ? 1 : L.saturation, con = L.contrast == null ? 1 : L.contrast, wm = L.warmth == null ? 0 : L.warmth;
@@ -232,7 +235,7 @@ cubeRT.texture.encoding = T.sRGBEncoding;     // stored values are display value
     let key = '';
     if (t.grade && (sat !== 1 || con !== 1 || wm !== 0 || st)) key = [f3(sat), f3(con), f3(wm), st ? st.getHex() : 0].join('|');
     if (key === gradeKey) return;
-    gradeKey = key;
+    gradeKey = key; R.gradeKey = key;
     if (!key) T.ShaderChunk.tonemapping_pars_fragment = CHUNK0;
     else {
       let g = '\tfloat l0 = dot(color, vec3(.2126,.7152,.0722));\n\tcolor = (color - .5) * ' + f3(con) + ' + .5;\n\tfloat l = dot(color, vec3(.2126,.7152,.0722));\n\tcolor = mix(vec3(l), color, ' + f3(sat) + ');\n' +

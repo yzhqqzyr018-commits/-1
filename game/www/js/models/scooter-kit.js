@@ -164,7 +164,7 @@ window.SKIT = (function () {
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * vPbr.y;')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (vPbr.z * 8.0);');
     };
-    uber.customProgramCacheKey = () => 'w03-uber-1';
+    uber.customProgramCacheKey = () => 'w03-uber-1|g' + ((window.RENDER && RENDER.gradeKey) || '');
     return uber;
   }
 
