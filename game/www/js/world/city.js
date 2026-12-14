@@ -85,10 +85,11 @@
       const mats=Array.isArray(o.material)?o.material:[o.material];
       for(const m of mats){
         if(seen.has(m))continue;seen.add(m);
-        if(m.metalness!==undefined)m.metalness=Math.min(m.metalness,.08);
-        if(m.roughness!==undefined)m.roughness=Math.max(m.roughness,.82);
+        /* v3: material look (metalness/roughness/env) is classified by W9 lookdev on 'world:city-ready'; only repair broken data here */
+        if(m.metalness!==undefined&&!Number.isFinite(m.metalness))m.metalness=0;
+        if(m.roughness!==undefined&&!Number.isFinite(m.roughness))m.roughness=.9;
         if(m.map){m.map.anisotropy=4;m.map.encoding=T.sRGBEncoding;m.map.needsUpdate=true}
-        m.envMapIntensity=0;m.needsUpdate=true;
+        m.needsUpdate=true;
       }
     });
   }

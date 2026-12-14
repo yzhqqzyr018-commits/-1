@@ -1,0 +1,130 @@
+[
+ {
+  "waitFor": "window.cityReady && window.parkReady && window.RIDER && RIDER.ready && window.SUMMIT_READY",
+  "timeout": 240000,
+  "required": true
+ },
+ {
+  "eval": "(() => { const b = document.querySelector('#go'); if (b) b.click(); return !!b; })()"
+ },
+ {
+  "wait": 800
+ },
+ {
+  "assert": "window.SUMMIT_READY && window.WORLD_MAP_DATA.areas.some(a => a.id === 'summit') && ZONES.get('summit')",
+  "msg": "summit built, zone + map data registered"
+ },
+ {
+  "assert": "!(WORLD.placeholders && WORLD.placeholders.length) && !(()=>{ let p = false; sc.traverse(o => { if (o.userData && o.userData.placeholder) p = true; }); return p; })()",
+  "msg": "no placeholder (magenta) objects in the scene"
+ },
+ {
+  "assert": "GAME.world.surfaces.length > 20 && GAME.world.rails.length > 20 && GAME.world.colliders.length > 20",
+  "msg": "summit surfaces/rails/colliders registered through the engine contract"
+ },
+ {
+  "assert": "['summit','summit-plaza'].every(n => { const s = GAME.world.spawns[n]; return s && Number.isFinite(H(s.x, s.z)); }) && Math.abs(H(GAME.world.spawns.summit.x, GAME.world.spawns.summit.z) - 12.86) < .6",
+  "msg": "summit spawn on the tower deck (~7 m), plaza spawn finite"
+ },
+ {
+  "assert": "!GAME.world.colliders.some(c => { const s = GAME.world.spawns['summit-plaza']; return c.shape === 'circle' ? Math.hypot(c.x - s.x, c.z - s.z) < c.r + .3 : Math.hypot(c.x - s.x, c.z - s.z) < Math.max(c.hw, c.hd) + .3; })",
+  "msg": "plaza spawn not inside a collider"
+ },
+ {
+  "assert": "(() => { let ok = true; for (let x = -150; x <= 50; x += 4) for (let z = -265; z <= -110; z += 4) if (!Number.isFinite(H(x, z))) ok = false; return ok; })()",
+  "msg": "H finite over the whole summit site"
+ },
+ {
+  "assert": "window.BACKDROP && typeof BACKDROP.build === 'function' && BACKDROP.build({ radius: 2200 }).children.length === 1",
+  "msg": "BACKDROP.build() available"
+ },
+ {
+  "eval": "(() => { window.__ev = []; GAME.on('zone:enter', d => __ev.push('+' + d.id)); GAME.on('zone:leave', d => __ev.push('-' + d.id)); window.__cr = 0; GAME.on('crash', () => __cr++); window.__gr = 0; GAME.on('grind:start', () => __gr++); return 1; })()"
+ },
+ {
+  "eval": "(() => { const s = GAME.world.spawns['summit']; S.x = s.x; S.z = s.z; S.h = s.h; S.v = 0; S.air = 0; S.crash = 0; S.vy = 0; S.y = H(S.x, S.z);  return [S.x, S.y, S.z]; })()"
+ },
+ {
+  "waitFor": "__ev.includes('+summit')",
+  "timeout": 40000
+ },
+ {
+  "wait": 2500
+ },
+ {
+  "stats": "summit-spawn"
+ },
+ {
+  "shot": "A-tower-dropin"
+ },
+ {
+  "eval": "(() => { const s = GAME.world.spawns.summit; S.x = s.x; S.z = s.z; S.h = s.h; S.v = 0; S.vy = 0; S.crash = 0; S.y = H(S.x, S.z); window.__cr = 0; k.t = 1; return 1; })()"
+ },
+ {
+  "waitFor": "S.x < -4 && S.y > 7.5",
+  "timeout": 200000
+ },
+ {
+  "shot": "B-bank-climb"
+ },
+ {
+  "eval": "k.t = 0; [S.x, S.y, S.v, __cr]"
+ },
+ {
+  "assert": "__cr === 0",
+  "msg": "rode down the roll-in and up the quarter-pipe bank without a crash"
+ },
+ {
+  "eval": "(() => { const s = GAME.world.spawns['summit-plaza']; S.x = s.x; S.z = s.z; S.h = s.h; S.v = 0; S.air = 0; S.crash = 0; S.vy = 0; S.y = H(S.x, S.z);  return [S.x, S.y, S.z]; })()"
+ },
+ {
+  "wait": 2500
+ },
+ {
+  "stats": "summit-plaza"
+ },
+ {
+  "shot": "D-plaza"
+ },
+ {
+  "eval": "(() => { S.x = -103.3; S.z = -140; S.h = Math.PI / 2; S.v = 7.5; S.vy = 0; S.air = 0; S.crash = 0; S.y = H(S.x, S.z); window.__gr = 0; k.t = 0; k.j = 1; setTimeout(() => k.j = 0, 160); return 1; })()"
+ },
+ {
+  "waitFor": "S.x > -103",
+  "timeout": 60000
+ },
+ {
+  "eval": "(() => { k.j = 1; setTimeout(() => k.j = 0, 160); return 1; })()"
+ },
+ {
+  "waitFor": "__gr > 0 || S.x > -88",
+  "timeout": 40000
+ },
+ {
+  "shot": "E-rail"
+ },
+ {
+  "eval": "k.t = 0; [__gr, S.x, S.y]"
+ },
+ {
+  "assert": "GAME.world.rails.some(r => /rail_flat_red/.test(r.id) && Math.hypot(r.b[0]-r.a[0], r.b[2]-r.a[2]) > 5.5 && r.a[1] > 6.1)",
+  "msg": "plaza flat rails registered (>5.5 m, 0.45 m above the slab); live grind not verified in QA"
+ },
+ {
+  "eval": "(() => { S.x = 54; S.z = -190; S.h = -Math.PI / 2; S.v = 4; S.air = 0; S.crash = 0; S.y = H(S.x, S.z); k.t = 1; return 1; })()"
+ },
+ {
+  "waitFor": "S.x < 32",
+  "timeout": 60000
+ },
+ {
+  "shot": "F-arch"
+ },
+ {
+  "eval": "k.t = 0; 1"
+ },
+ {
+  "assert": "S.x < 32",
+  "msg": "rode under the truss arch"
+ }
+]

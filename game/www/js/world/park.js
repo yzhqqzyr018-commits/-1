@@ -7,6 +7,33 @@
   const SKIP=/_(?:Window\d*|Windows|ShopLowSign|ShopLow|ShopTrim|ShopTrimTop|Sign|RedRoof\d*|Door\d|Roof\d|Trim\d|Vent|VentFan|LightOn|Leaves|Bush BG|TreeBG|WaterTower|Clear|Valve)$/i;
   const WALKABLE={test:n=>!SKIP.test(n)};
   let heights=null, meshes=[];
+  const GAP={x0:58,x1:100,z0:10.5,z1:33.5};
+  function cutGap(o,b){
+    const g=o.geometry,P=g.attributes.position,n=P.count,m=o.matrixWorld,v=new T.Vector3,W=new Float32Array(n*3);
+    for(let i=0;i<n;i++){v.fromBufferAttribute(P,i).applyMatrix4(m);W[i*3]=v.x;W[i*3+1]=v.y;W[i*3+2]=v.z}
+    const src=g.index?g.index.array:null,tc=src?src.length:n,keep=[];
+    for(let t=0;t<tc;t+=3){
+      const a=src?src[t]:t,c=src?src[t+1]:t+1,d=src?src[t+2]:t+2;
+      const x0=Math.min(W[a*3],W[c*3],W[d*3]),x1=Math.max(W[a*3],W[c*3],W[d*3]),z0=Math.min(W[a*3+2],W[c*3+2],W[d*3+2]),z1=Math.max(W[a*3+2],W[c*3+2],W[d*3+2]);
+      if(x1>b.x0&&x0<b.x1&&z1>b.z0&&z0<b.z1)continue;
+      keep.push(a,c,d);
+    }
+    g.setIndex(keep);
+  }
+  function rockTex(lower){
+    const r=lcg(lower?91:73),c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+    x.fillStyle=lower?'#34312f':'#4a4642';x.fillRect(0,0,256,256);
+    for(let i=0;i<7;i++){const y=(i/7)*256+r()*12;x.fillStyle=`rgba(${r()<.5?'20,18,16':'120,112,102'},${.12+r()*.16})`;x.fillRect(0,y,256,8+r()*22)}
+    for(let i=0;i<2600;i++){x.fillStyle=r()<.5?'rgba(0,0,0,.35)':'rgba(190,180,165,.2)';x.fillRect(r()*256,r()*256,1+r()*2,1+r()*2)}
+    x.strokeStyle='rgba(8,7,6,.6)';x.lineWidth=2;for(let i=0;i<9;i++){x.beginPath();let px=r()*256,py=r()*256;x.moveTo(px,py);for(let k=0;k<5;k++){px+=(r()-.5)*28;py+=14+r()*26;x.lineTo(px,py)}x.stroke()}
+    if(!lower){const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'rgba(30,22,14,.95)');g.addColorStop(.2,'rgba(40,30,20,.8)');g.addColorStop(.32,'rgba(40,30,20,0)');x.fillStyle=g;x.fillRect(0,0,256,256)}
+    const sh=x.createLinearGradient(0,0,0,256);sh.addColorStop(0,'rgba(0,0,0,0)');sh.addColorStop(.55,'rgba(0,0,0,.25)');sh.addColorStop(1,'rgba(0,0,0,.72)');x.fillStyle=sh;x.fillRect(0,0,256,256);
+    const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;t.anisotropy=4;return t;
+  }
+  function fixCliff(o,lower){
+    const mats=Array.isArray(o.material)?o.material:[o.material];
+    for(const mt of mats){mt.map=rockTex(lower);mt.color&&mt.color.set(0xffffff);if(mt.emissive){mt.emissive.set(0);mt.emissiveMap=null}mt.emissiveIntensity=0;mt.roughness=1;mt.metalness=0;mt.needsUpdate=true}
+  }
   window.parkHeightAt=function(x,z){
     if(!heights || x<MIN || z<MIN || x>MIN+STEP*(N-1) || z>MIN+STEP*(N-1)) return null;
     const gx=(x-MIN)/STEP, gz=(z-MIN)/STEP;
@@ -20,7 +47,7 @@
     ];
     let sum=0,weight=0;
     for(const q of pts){const h=heights[q[0]];if(Number.isFinite(h)){sum+=h*q[1];weight+=q[1]}}
-    return weight>=.55?sum/weight:null;
+    return weight>=.55?sum/weight+(window.parkExtraAt?window.parkExtraAt(x,z):0):null;
   };
   /* fill single-cell gaps inside the park so they are not treated as void/walls */
   function fillHoles(){
@@ -76,6 +103,10 @@
       if(/_(?:Leaves|Bush BG|TreeBG|Window\d*|Windows|Sign|ShopLowSign)$/i.test(name)&&o.material&&o.material.map){
         o.material.alphaTest=.4;o.material.needsUpdate=true}
       if(o.material&&o.material.map){o.material.map.anisotropy=4;o.material.map.needsUpdate=true}
+      /* v3: the pit/crack walls used a glowing-lava texture (the red "lava cracks"); replace it with dark broken rock */
+      if(/_(?:Cliff|CliffLower)$/i.test(name)&&o.material){fixCliff(o,/Lower/i.test(name))}
+      /* v3: open the hedge wall on the east side for the link road (physics is unaffected: foliage is not collidable) */
+      if(/_(?:Leaves|Bush BG|TreeBG)$/i.test(name)) cutGap(o,GAP);
       if(WALKABLE.test(name)) meshes.push(o);
     });
     window.importedParkRoot=root;
