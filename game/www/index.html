@@ -1,50 +1,185 @@
-<!DOCTYPE html><html lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>E-Scooter Park</title><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/menu.css"><link rel="stylesheet" href="css/shop.css"><link rel="stylesheet" href="css/pro.css"></head><body>
-<div id=SP><div class=lg><b>E-SCOOTER</b><i>PARK</i></div><div class=ld><u></u></div><small>LOADING…</small></div>
+<!DOCTYPE html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#0b0e0a"><title>E-Scooter Park</title>
+<script>/* W5: language/direction before first paint (GAME is not loaded yet) */(function(){try{var s=JSON.parse(localStorage.getItem('esp3.settings')||'{}');if(s.lang==='he'){document.documentElement.lang='he';document.documentElement.dir='rtl'}}catch(e){}})()</script>
+<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/menu.css"><link rel="stylesheet" href="css/shop.css"><link rel="stylesheet" href="css/pro.css">
+<!-- [W6 modes css] (W6 may add its stylesheet line here) --><!-- [/W6 modes css] -->
+</head><body>
+<!-- ============ icon + logo sprite (W5) ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 5 3.5 17h17z" fill="currentColor"/></symbol>
+ <symbol id="i-down" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="3.4" rx="1.4" fill="currentColor"/><path d="M12 20 4 10h16z" fill="currentColor"/></symbol>
+ <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 4 5 12l10 8z" fill="currentColor"/></symbol>
+ <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 4l10 8-10 8z" fill="currentColor"/></symbol>
+ <symbol id="i-jump" viewBox="0 0 24 24"><path d="M12 3 4 12h5v4h6v-4h5z" fill="currentColor"/><rect x="6" y="19" width="12" height="2.6" rx="1.3" fill="currentColor"/></symbol>
+ <symbol id="i-wheelie" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="17.5" cy="17" r="3.5"/><path d="M15 14 6 5M4 4l3 0M7 4l0 3"/><path d="M3 13c2 2 4 2 6 0" opacity=".6"/></g></symbol>
+ <symbol id="i-trick" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20.5 3.5v5h-5"/></g><circle cx="12" cy="12" r="2" fill="currentColor"/></symbol>
+ <symbol id="i-nohands" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.4"/><path d="M3.5 9l8.5 2 8.5-2M12 11v5l-4 5M12 16l4 5"/></g></symbol>
+ <symbol id="i-onehand" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.4"/><path d="M12 11 6 17M12 11l8.5-3M12 11v5l-4 5M12 16l4 5"/></g></symbol>
+ <symbol id="i-swap" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h13l-3.5-3.5M19 16H6l3.5 3.5"/></g></symbol>
+ <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4" height="15" rx="1.3" fill="currentColor"/><rect x="14" y="4.5" width="4" height="15" rx="1.3" fill="currentColor"/></symbol>
+ <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></symbol>
+ <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="3.4"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></g></symbol>
+ <symbol id="i-trophy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H3.5c0 3 1.5 4.5 3.7 5M17 6h3.5c0 3-1.5 4.5-3.7 5M12 14v4M8 20h8"/></g></symbol>
+ <symbol id="i-garage" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4l9 6v10H3zM7 20v-6h10v6M7 17h10"/></g></symbol>
+ <symbol id="i-flag" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 5h13l-2.5 4 2.5 4H5"/></g></symbol>
+ <symbol id="i-help" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.2a2.9 2.9 0 1 1 4.3 2.5c-1 .6-1.5 1.1-1.5 2.3M12 17.2h.01"/></g></symbol>
+ <symbol id="i-back" viewBox="0 0 24 24"><path d="M15.5 4 7.5 12l8 8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+ <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="currentColor" fill-opacity=".25"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></g></symbol>
+ <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.4l-5.9 3.3 1.3-6.6L2.5 9.5l6.6-.8z" fill="currentColor"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/></g></symbol>
+ <symbol id="i-map" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5zM9 4v13.5M15 6.5V20"/></g></symbol>
+ <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.5 2 5 13.5h6L10 22l9-12h-6z" fill="currentColor"/></symbol>
+ <symbol id="i-crate" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5zM3.5 7.5 12 12l8.5-4.5M12 12v9"/></g></symbol>
+ <!-- brand logo: scooter mark + wordmark. textLength keeps it exactly inside the viewBox with any font -->
+ <symbol id="lg" viewBox="0 0 560 284">
+  <g transform="rotate(-3.5 280 130)">
+   <g direction="ltr" style="unicode-bidi:isolate" transform="skewX(-9)" font-family="Rubik,Arial Black,Impact,system-ui,sans-serif" font-weight="900" stroke-linejoin="round">
+    <rect x="34" y="14" width="494" height="106" fill="#000" fill-opacity=".86"/>
+    <rect x="34" y="14" width="13" height="106" fill="#8fd11e"/>
+    <text x="62" y="98" font-size="94" textLength="448" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#000" stroke-width="4" paint-order="stroke">E-SCOOTER</text>
+    <text x="40" y="214" font-size="128" textLength="318" lengthAdjust="spacingAndGlyphs" fill="#000" transform="translate(6 6)">PARK</text>
+    <text x="40" y="214" font-size="128" textLength="318" lengthAdjust="spacingAndGlyphs" fill="#8fd11e" stroke="#101a05" stroke-width="5" paint-order="stroke">PARK</text>
+    <text x="42" y="252" font-size="24" textLength="316" lengthAdjust="spacing" fill="#fff" fill-opacity=".92" font-weight="700">STUNT  RIDE</text>
+   </g>
+   <g class="lg-mark" transform="translate(372 132)" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <circle class="lg-w" cx="20" cy="96" r="21" stroke="#8fd11e"/><circle class="lg-w" cx="140" cy="96" r="21" stroke="#8fd11e"/>
+    <path d="M20 96h30l14-12h46l30 12" stroke="#fff"/><path d="M118 86 104 18 M88 16h40" stroke="#fff"/>
+    <path d="M50 96l6-8" stroke="#8fd11e"/>
+   </g>
+  </g>
+ </symbol>
+</defs></svg>
+
+<!-- ============ splash / loading ============ -->
+<div id=SP><div class=sp-bg></div>
+ <div class=sp-c>
+  <svg class=sp-logo viewBox="0 0 560 284" role="img" aria-label="E-Scooter Park"><use href="#lg"/></svg>
+  <div class=sp-bar><u id=spb></u></div>
+  <div class=sp-row><span id=spl>LOADING</span><b id=spp>0%</b></div>
+  <p id=spt class=tip></p>
+ </div>
+ <small class=ver></small>
+</div>
+
+<!-- ============ main menu ============ -->
 <div id=O>
  <div class=bg></div><div class=gr></div><div class=vg></div>
- <div class=logo><b>E-SCOOTER</b><i>PARK</i><s>STUNT RIDE</s></div>
- <div class=top><button id=tr aria-label=stats>&#127942;</button><button id=gs aria-label=sound>&#9881;</button></div>
- <div class=arrow></div>
+ <svg class=m-logo viewBox="0 0 560 284" role="img" aria-label="E-Scooter Park"><use href="#lg"/></svg>
+ <div class=m-top>
+  <div id=pchip class=chip><span class=lvb id=pl>1</span><span class=chx><i id=pn data-i="hud.level">LEVEL</i><u><s id=pxp></s></u></span><b id=pc>$0</b></div>
+  <button id=lgb class="ib txt" aria-label="language">EN</button>
+  <button id=tr class=ib aria-label="profile"><svg><use href="#i-trophy"/></svg></button>
+  <button id=gs class=ib aria-label="settings"><svg><use href="#i-gear"/></svg></button>
+ </div>
  <nav class=mn>
-  <button id=go><span>FREE RIDE</span></button>
-  <button id=m_rc><span>CITY RACE <em>3 LAPS</em></span></button>
-  <button id=m_sh><span>SHOP</span></button>
-  <button id=m_cr><span>CRATES <em>$100</em></span></button>
-  <button id=m_tn><span>TUNING</span></button>
-  <button id=m_rd><span>MY RIDES</span></button>
-  <button id=m_hp><span>HOW TO PLAY</span></button>
+  <button id=go class=hero><svg><use href="#i-play"/></svg><span data-i="menu.go">FREE RIDE</span><em data-i="menu.go.sub">Skatepark + City</em></button>
+  <button id=m_md><svg><use href="#i-flag"/></svg><span data-i="menu.modes">MODES</span><em id=m_mdn></em></button>
+  <button id=m_sh><svg><use href="#i-garage"/></svg><span data-i="menu.garage">GARAGE</span><em id=m_shn></em></button>
+  <div class=mrow><button id=m_pf><svg><use href="#i-user"/></svg><span data-i="menu.profile">PROFILE</span></button><button id=m_st><svg><use href="#i-gear"/></svg><span data-i="menu.settings">SETTINGS</span></button><button id=m_hp><svg><use href="#i-help"/></svg><span data-i="menu.how">HOW TO</span></button></div>
  </nav>
- <div id=toast></div>
- <div id=hp dir=rtl><div><h2>איך משחקים</h2><p>גז ▲ · בלימה ▼ · היגוי ◀ ▶<br>גררו על המסך לסיבוב המצלמה<br>באוויר: ◀ ▶ לספין, ▼ לסלטה<br>נחתו נקי לקבלת כסף!</p><button id=hpx>OK</button></div></div>
- <div class=ver>v2.9</div>
+ <div class=ver></div>
 </div>
-<div id=SHOP>
+
+<!-- ============ screens ============ -->
+<div id=SHOP class=scr>
  <div class=sbg></div><div class=svg></div>
- <div class=shd><button id=sb>&#9664; BACK</button><b>SCOOTER SHOP</b><span id=scash>$0</span></div>
- <div class=slist id=sl></div>
- <div class=spv><canvas id=pvc></canvas><small>DRAG TO ROTATE</small></div>
- <div class=sinf><h3 id=sn></h3><p id=sd></p>
-  <div class=bar><span>TOP SPEED</span><i><u id=bs></u></i><em id=bst></em></div>
-  <div class=bar><span>ACCELERATION</span><i><u id=ba></u></i><em id=bat></em></div>
-  <button id=sbuy>BUY</button></div>
+ <header class=scr-h><button class=back id=sb aria-label="back"><svg><use href="#i-back"/></svg></button><h2 data-i="garage.title">GARAGE</h2><button id=crateb class=ib2><svg><use href="#i-crate"/></svg><span data-i="garage.crate">CRATE</span> <em id=crp>$100</em></button><span class=cash id=scash>$0</span></header>
+ <div class=gar>
+  <div class=slist id=sl></div>
+  <div class=spv><canvas id=pvc></canvas><div class=spn><h3 id=sn></h3><span id=sbadge></span></div><small data-i="garage.drag">DRAG TO ROTATE</small></div>
+  <div class=sinf>
+   <p id=sd></p>
+   <div class=stats id=sst></div>
+   <div class=ups id=sup></div>
+   <button id=sbuy></button>
+  </div>
+ </div>
  <div id=stoast></div>
 </div>
-<div id=MB>&#9776;</div>
-<div id=Q dir=rtl>📱 סובבו את הטלפון לרוחב</div>
-<canvas id=M width=320 height=180 title="Open world map"></canvas><div id=C>$0</div>
-<div id=T><div class=m id=cr>Crates<br>$100</div><div class=m id=tn>Tuning</div><div class=m id=rd>My Rides</div></div>
-<div class="b" id=J data-k=j>⬆</div><div id=W></div>
-<div id=A><div class=b id=sw>SWITCH LEG</div><div class=b data-k=nh>NO HANDS</div><div class=b data-k=w>WHEELIE</div><div class=b data-k=oh>ONE HAND</div></div>
-<div id=D><div class=b data-k=b>▼</div><div class="b big" data-k=t>▲</div></div>
-<div id=S><div class="b l" data-k=l>◀</div><div class="b l" data-k=r>▶</div></div>
-<div id=K><div id=sp>0</div><div id=md><i>ECO</i><i>SPORT</i><i>RACE</i></div></div><div id=P></div>
-<div id="WM" aria-label="World map">
- <div class="wm-panel">
-  <div class="wm-head"><div><b>WORLD MAP</b><small>TAP A DESTINATION TO TELEPORT</small></div><button id="mapClose" aria-label="Close map">✕</button></div>
-  <canvas id="WMCanvas" width="1280" height="720"></canvas>
-  <div class="wm-legend"><button id="tpPark"><i class="park-dot"></i>SKATEPARK</button><button id="tpCity"><i class="city-dot"></i>CITY</button></div>
+
+<div id=SET class=scr>
+ <div class=sbg></div><div class=svg></div>
+ <header class=scr-h><button class=back id=setb aria-label="back"><svg><use href="#i-back"/></svg></button><h2 data-i="set.title">SETTINGS</h2></header>
+ <div class=set><div class=tabs id=settabs></div><div class=setb id=setbody></div></div>
+</div>
+
+<div id=PAU class=scr>
+ <div class=pdim></div>
+ <div class="pcard pause">
+  <h2 data-i="pause.title">PAUSED</h2>
+  <button id=p_res class=hero><svg><use href="#i-play"/></svg><span data-i="pause.resume">RESUME</span></button>
+  <div class=tiles>
+   <button id=p_rst><svg><use href="#i-swap"/></svg><span data-i="pause.restart">RESPAWN</span></button>
+   <button id=p_race><svg><use href="#i-flag"/></svg><span data-i="pause.race">RACE START</span></button>
+   <button id=p_mod><svg><use href="#i-trophy"/></svg><span data-i="pause.modes">MODES</span></button>
+   <button id=p_gar><svg><use href="#i-garage"/></svg><span data-i="pause.garage">GARAGE</span></button>
+   <button id=p_tune><svg><use href="#i-bolt"/></svg><span data-i="pause.tune">TUNING</span></button>
+   <button id=p_crate><svg><use href="#i-crate"/></svg><span data-i="pause.crate">CRATE $100</span></button>
+   <button id=p_sw><svg><use href="#i-swap"/></svg><span data-i="pause.switch">SWITCH LEG</span></button>
+   <button id=p_map><svg><use href="#i-map"/></svg><span data-i="pause.map">WORLD MAP</span></button>
+   <button id=p_set><svg><use href="#i-gear"/></svg><span data-i="pause.settings">SETTINGS</span></button>
+  </div>
+  <button id=p_mnu><svg><use href="#i-close"/></svg><span data-i="pause.menu">MAIN MENU</span></button>
  </div>
 </div>
+
+<div id=MOD class=scr>
+ <div class=sbg></div><div class=svg></div>
+ <header class=scr-h><button class=back id=modb aria-label="back"><svg><use href="#i-back"/></svg></button><h2 data-i="modes.title">MODES &amp; MISSIONS</h2><span class=cash id=modc>$0</span></header>
+ <div class=modes id=modl></div>
+</div>
+
+<div id=PRF class=scr>
+ <div class=sbg></div><div class=svg></div>
+ <header class=scr-h><button class=back id=prfb aria-label="back"><svg><use href="#i-back"/></svg></button><h2 data-i="prof.title">PROFILE</h2><span class=cash id=prfc>$0</span></header>
+ <div class=prf><div class=pcol id=prfl></div><div class=acol id=prfa></div></div>
+</div>
+
+<div id=RES class=scr>
+ <div class=pdim></div>
+ <div class=rcard id=resc></div>
+</div>
+
+<div id=CNF class=scr><div class=pdim></div><div class=pcard><h2 id=cnft></h2><p id=cnfp></p><div class=row2><button id=cnfn></button><button id=cnfy class=danger></button></div></div></div>
+
+<div id=hp class=scr><div class=pdim></div><div class="pcard wide"><h2 data-i="how.title">HOW TO PLAY</h2><div id=hpb class=how></div><button id=hpx class=hero><span data-i="ok">OK</span></button></div></div>
+
+<div id="WM" aria-label="World map">
+ <div class="wm-panel">
+  <div class="wm-head"><button class=back id="mapClose" aria-label="Close map"><svg><use href="#i-back"/></svg></button><div><b data-i="map.title">WORLD MAP</b><small data-i="map.sub">TAP A DESTINATION TO TELEPORT</small></div></div>
+  <canvas id="WMCanvas" width="1280" height="720"></canvas>
+  <div class="wm-legend"><button id="tpPark"><i class="park-dot"></i><span data-i="map.park">SKATEPARK</span></button><button id="tpCity"><i class="city-dot"></i><span data-i="map.city">CITY</span></button></div>
+ </div>
+</div>
+
+<!-- ============ in-game HUD (always LTR: controls never mirror) ============ -->
+<div id=Q><svg><use href="#i-swap"/></svg><span data-i="rotate">Rotate your phone to landscape</span></div>
+<div id=HUD>
+ <canvas id=M width=320 height=180 title="Open world map"></canvas>
+ <div id=C>$0</div>
+ <div id=LV><b id=lvn>1</b><u><s id=lvx></s></u></div>
+ <div id=SC><div class=sc-top><b id=scp>0</b><i id=scm>x1</i></div><small id=scl></small><u><s id=scb></s></u></div>
+ <div id=P></div>
+ <div id=BN></div>
+ <div id=W></div>
+ <div id=FPS></div>
+ <div id=hr><button id=sw hidden></button><button class=hb id=MB aria-label="pause"><svg><use href="#i-pause"/></svg></button></div>
+ <div id=K><div class=spd><b id=sp>0</b><span>km/h</span></div><div class=sbar><u id=spbar></u></div><div id=md><i data-i="mode.eco">ECO</i><i data-i="mode.sport">SPORT</i><i data-i="mode.race">RACE</i></div></div>
+ <div id=T></div>
+</div>
+<div id=CTL>
+ <div class="b big" data-k=t id=kt><svg><use href="#i-up"/></svg></div>
+ <div class="b" data-k=b id=kb><svg><use href="#i-down"/></svg></div>
+ <div class="b" data-k=j id=J><svg><use href="#i-jump"/></svg></div>
+ <div class="b sm" data-k=w id=kw><svg><use href="#i-wheelie"/></svg><small data-i="k.wheelie">WHEELIE</small></div>
+ <div class="b trick" data-k=x id=kx><svg><use href="#i-trick"/></svg><small data-i="k.trick">TRICK</small></div>
+ <div class="b xs" data-k=nh id=knh><svg><use href="#i-nohands"/></svg><small data-i="k.nh">NO HANDS</small></div>
+ <div class="b xs" data-k=oh id=koh><svg><use href="#i-onehand"/></svg><small data-i="k.oh">ONE HAND</small></div>
+ <div class="b l" data-k=l id=kl><svg><use href="#i-left"/></svg></div>
+ <div class="b l" data-k=r id=kr><svg><use href="#i-right"/></svg></div>
+</div>
+<div id=VGN></div>
 
 <!-- Script order matters. Each worker may add/remove script (or stylesheet) lines ONLY inside its own
      [Wn ...] block; everything else in this file belongs to W5 (UI/UX). See docs/STUDIO_PLAN.md. -->
@@ -56,6 +191,10 @@
 <script src="js/lib/three-extras/Sky.js"></script>
 <script src="js/core/engine.js"></script>
 <!-- BUNDLED-ASSETS (build_apk.py injects assets/asset-data.js here) -->
+<!-- [W5 boot] fonts + splash/loading controller (needs GAME + ASSET_DATA only) -->
+<script src="js/ui/boot.js"></script>
+<script src="js/ui/lang.js"></script>
+<!-- [/W5 boot] -->
 <!-- [W4 render] -->
 <script src="js/core/render.js"></script>
 <!-- [/W4 render] -->
@@ -126,11 +265,13 @@
 <script src="js/art/lookdev.js"></script>
 <!-- [/W9 lookdev] -->
 <!-- [W5 ui] -->
+<script src="js/ui/core.js"></script>
 <script src="js/ui/hud.js"></script>
 <script src="js/ui/map.js"></script>
-<script src="js/ui/menu.js"></script>
-<script src="js/ui/shop.js"></script>
 <script src="js/ui/settings.js"></script>
+<script src="js/ui/shop.js"></script>
+<script src="js/ui/screens.js"></script>
+<script src="js/ui/menu.js"></script>
 <!-- [/W5 ui] -->
 <script src="js/core/loop.js"></script>
 </body></html>
