@@ -36,9 +36,9 @@ let cameraYaw = 0, cameraPitch = 0, cameraDrag = null;
     city: { dist: 3.3, distFast: 3.7, pitch: .22, pitchFast: .19 },
     speedRef: 25,                 // m/s where the "fast" values are reached
     vfov: 62, vfovFast: 8, vfovBoost: 3, whipFov: 4,   // vertical FOV 62 deg (+8 at top speed); portrait screens widen it
-    slopeGain: .92, slopeMin: -.35, slopeMax: 1.25, slopeProbe: 1.3, // camera pitch follows the ground slope under the rider
+    slopeGain: .62, slopeMin: -.35, slopeMax: 1.25, slopeProbe: 1.3, // camera pitch follows the ground slope under the rider
     lookAhead: 1.0, lookAheadFast: 1.8,
-    margin: .3, minDist: 1.6, ceilingGap: .32, side: .34, up: .24,
+    margin: .3, minDist: 1.6, ceilingGap: .32, side: .55, up: .24,
     yawRate: 3.4, yawRateSpeed: .12, airYawRate: 1.0, whipYawRate: 4.5,
     autoRecenter: 2.6             // seconds after the last drag before the orbit eases back behind the rider (0 = off)
   };
@@ -301,6 +301,12 @@ let cameraYaw = 0, cameraPitch = 0, cameraDrag = null;
     return want;
   }
 
+  /* ground height incl. analytic ride surfaces (quarter pipes etc.): max(H, surfaceAt) */
+  function groundY(x, z, yHint) {
+    let g = H(x, z); const W = GAME.world, su = W && W.surfaceAt && W.surfaceAt(x, z, yHint);
+    if (su && Number.isFinite(su.y) && (!Number.isFinite(g) || su.y > g)) g = su.y;
+    return g;
+  }
   let fixed = null;            // QA / photo mode: {pos:[x,y,z], look:[x,y,z], fov} bypasses the rig
   function update(dt) {
     if (typeof S === 'undefined') return;
@@ -311,9 +317,10 @@ let cameraYaw = 0, cameraPitch = 0, cameraDrag = null;
       st.snap = true; return;
     }
     dt = Math.min(dt, .1);
+    const HH = Number.isFinite(S.camH) ? S.camH : S.h;      // W1's slewed camera heading (does not flip during vert airs)
     const v = Math.max(0, S.v || 0), vn = clamp(v / cfg.speedRef, 0, 1), crashing = S.crash > 0, air = !!S.air;
     if (st.snap) {
-      st.yaw = S.h; st.oYaw = cameraYaw; st.oPitch = cameraPitch; st.pivY = S.y + cfg.height; st.zone = zoneTarget();
+      st.yaw = HH; st.oYaw = cameraYaw; st.oPitch = cameraPitch; st.pivY = S.y + cfg.height; st.zone = zoneTarget();
       for (const k in vel) vel[k] = 0;
     }
     /* zone (park / city framing) blends over ~1 s */
@@ -328,10 +335,11 @@ let cameraYaw = 0, cameraPitch = 0, cameraDrag = null;
     st.oPitch = st.snap ? cameraPitch : damp(st.oPitch, cameraPitch, vel, 'oPitch', .09, dt);
     /* heading follow: exponential, faster with speed; slow in the air (spins don't swing the camera), frozen in a crash */
     /* whip: while the rider spins in the air the camera follows quicker for a moment (reads as a tailwhip / 360 camera swing) */
-    const spinRate = Math.abs(wrap(S.h - st.lastH)) / Math.max(dt, 1e-3); st.lastH = S.h;
+    const mirrored = Math.abs(wrap(S.h - HH)) > 1.5;      // W1 mirrors S.h during quarter-pipe lip airs: not a spin
+    const spinRate = mirrored ? 0 : Math.abs(wrap(S.h - st.lastH)) / Math.max(dt, 1e-3); st.lastH = S.h;
     st.whip += ((air && spinRate > 5 ? 1 : 0) - st.whip) * (1 - Math.exp(-6 * dt));
     const rate = crashing ? 0 : air ? lerp(cfg.airYawRate, cfg.whipYawRate, st.whip) : cfg.yawRate + v * cfg.yawRateSpeed;
-    st.yaw += wrap(S.h - st.yaw) * (1 - Math.exp(-rate * dt));
+    st.yaw += wrap(HH - st.yaw) * (1 - Math.exp(-rate * dt));
     /* pivot height: quick on the ground, lazy in the air (jumps read as height), landing dip via vel.pivY */
     st.air = air ? st.air + dt : 0;
     const pivT = S.y + cfg.height - (crashing ? .5 : 0);
@@ -345,14 +353,14 @@ let cameraYaw = 0, cameraPitch = 0, cameraDrag = null;
     {
       let sl = st.slopeHold;
       if (!air) {
-        const fx = Math.sin(S.h) * cfg.slopeProbe, fz = Math.cos(S.h) * cfg.slopeProbe, h1 = H(S.x + fx, S.z + fz), h0 = H(S.x - fx * .6, S.z - fz * .6);
+        const fx = Math.sin(HH) * cfg.slopeProbe, fz = Math.cos(HH) * cfg.slopeProbe, h1 = groundY(S.x + fx, S.z + fz, S.y + .8), h0 = groundY(S.x - fx * .6, S.z - fz * .6, S.y + .8);
         sl = Number.isFinite(h1) && Number.isFinite(h0) ? Math.atan2(h1 - h0, cfg.slopeProbe * 1.6) : 0;
         sl = clamp(sl, cfg.slopeMin, cfg.slopeMax); st.slopeHold = sl;
       } else st.slopeHold *= Math.exp(-.7 * dt);
       st.slope = st.snap ? sl : damp(st.slope, sl, vel, 'slope', air ? .5 : .14, dt);
     }
-    pitchT += st.slope * cfg.slopeGain;
-    pitchT = clamp(pitchT, -.1, 1.3);
+    pitchT -= st.slope * cfg.slopeGain;          // camera sits behind AND down the slope; the look target (below) goes up it -> we look up the wall, sky in view
+    pitchT = clamp(pitchT, -.5, 1.3);
     /* ceiling probe above the rider: stay under awnings / decks instead of being pushed into the rider's head */
     if (IX.ready && (st.frame++ & 1) === 0) { const t = raycast(S.x, S.y + 1.1, S.z, 0, 1, 0, 4); st.ceil = t < Infinity && IX.hitNy < -.3 ? S.y + 1.1 + t : Infinity; }
     if (st.ceil < Infinity) { const room = st.ceil - cfg.ceilingGap - st.pivY; pitchT = Math.min(pitchT, Math.asin(clamp(room / Math.max(distT, 1), -1, 1))); }
@@ -373,7 +381,7 @@ let cameraYaw = 0, cameraPitch = 0, cameraDrag = null;
     /* look target: ahead of the rider along its heading (into turns), fades when the user orbits */
     const la = crashing ? 0 : lerp(cfg.lookAhead, cfg.lookAheadFast, vn) * Math.max(0, Math.cos(st.oYaw));
     const ly = crashing ? S.y + .5 : pivY + .3 + Math.tan(clamp(st.slope, -.5, 1.0)) * la * .8;    // chest height, ~1 m ahead, up the slope
-    look.set(S.x + Math.sin(S.h) * la, ly, S.z + Math.cos(S.h) * la);
+    look.set(S.x + Math.sin(HH) * la, ly, S.z + Math.cos(HH) * la);
     /* shake: W8's FX.shakeOffset when present, else a small internal fallback; honours settings.cameraShake */
     if (GAME.settings.cameraShake !== false) {
       const fo = window.FX && FX.shakeOffset;
