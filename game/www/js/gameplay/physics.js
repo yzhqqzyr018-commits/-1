@@ -27,12 +27,20 @@
      S.nose   bool   nose manual (front wheel only: brake + wheelie)
      S.ap     rad    scooter pitch attitude in the air (nose up +), eases to the ground slope when throttle is held
      S.airT   s      time since take-off (0 on the ground)
+   ROUND 2 (v3.0 vert/flow) — S fields: S.pump 0..1 (pumping a transition), S.stall null | {kind:'ledge'|'box'|'coping'|..., t} (stall pose),
+     S.gx/gy/gz contact point of the current grind (updated every step while grinding, also set at grind:start/end), S.camH camera heading
+     (S.h slewed at <= 3.2 rad/s so an air revert does not whip the camera round).
+   Round-2 events: 'stall:start' {kind,x,y,z}  'stall:end' {kind,time,reason:'drop'|'jump'|'fall',x,y,z}  'grind:start/end' also carry {x,y,z,railKind}
+     'takeoff' / 'land' carry {transition:true} for quarter-pipe / half-pipe lip airs.  Rules: docs/studio/CONTROLS.md ("Transitions").
+   Ride surfaces (GAME.world.addSurface): PHYS.surf/gh/gTop read them without allocating; a surface with a `tr` block rides in the
+   transition's vertical plane (trStep): energy-exact along the curve, straight-up lip launch, auto-revert, stalls at the coping.
    Collider shapes (GAME.world.colliders): {shape:'circle',x,z,r,top} | {shape:'box',x,z,hw,hd,rot,top}; rot is a Y rotation
    (three.js sense: world = Ry(rot)*local). A collider whose top is <= 0.4 m above the rider's feet is ridden over
    (the ground rises to its top), anything taller blocks and the rider slides along it. */
 const CS0 = window.cityStart || { x: 136.4, z: -17, h: -PI / 2 };
 const S = { x: CS0.x, z: CS0.z, h: CS0.h, v: 0, y: 0, vy: 0, pvy: 0, air: 0, spin: 0, pit: 0, lean: 0, gp: 0, wh: 0, whT: 0, whS: 0, cash: 0, crash: 0, cs: 1, cz: 0, mode: 1, lvl: 0, hand: 0, jd: 0, fp: 0, own: ['classic'], eq: 'classic',
-  st: 0, boost: false, acc: 0, brk: 0, susp: 0, wob: 0, grind: null, gkind: '', bal: 0, manual: false, nose: false, ap: 0, airT: 0 };
+  st: 0, boost: false, acc: 0, brk: 0, susp: 0, wob: 0, grind: null, gkind: '', bal: 0, manual: false, nose: false, ap: 0, airT: 0,
+  pump: 0, stall: null, gx: 0, gy: 0, gz: 0, camH: CS0.h };
 const MX = [35, 62, 92], MN = ['ECO', 'SPORT', 'RACE'];
 const MODE_ACC = [.8, 1, 1.25];   /* per-mode thrust multiplier (ECO gentle, SPORT = v2.9, RACE punchy) */
 GAME.vehicle = GAME.vehicle || { topSpeed: 0, accel: 1, handling: 1, jump: 1, spin: 1 };
@@ -68,7 +76,7 @@ const PHYS = window.PHYS = (function () {
       const r = rl[i]; if (!r || !r.a || !r.b) continue;
       const ax = r.a[0], ay = r.a[1], az = r.a[2], bx = r.b[0], by = r.b[1], bz = r.b[2], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
       if (len < .3) continue;
-      const rec = { ax, ay, az, bx, by, bz, dx, dz, len, ux: dx / len, uz: dz / len, ang: Math.atan2(dx, dz), id: r.id !== undefined && r.id !== null ? r.id : 'rail' + i, kind: r.kind || 'rail' };
+      const rec = { ax, ay, az, bx, by, bz, dx, dz, len, ux: dx / len, uz: dz / len, ang: Math.atan2(dx, dz), id: r.id !== undefined && r.id !== null ? r.id : 'rail' + i, kind: r.kind || 'rail', chain: r.chain };
       railH.add(rec, Math.min(ax, bx) - 1.2, Math.min(az, bz) - 1.2, Math.max(ax, bx) + 1.2, Math.max(az, bz) + 1.2); P.nRail++;
     }
   };
@@ -117,16 +125,60 @@ const PHYS = window.PHYS = (function () {
     return hit;
   };
   /* ground height under (x,z): terrain or a ridable collider top */
-  P.ground = function (x, z, y, step) { const g = H(x, z), t = P.colTop(x, z, y, step); return t > g ? t : g; };
+  P.ground = function (x, z, y, step) { const g = P.gh(x, z, y), t = P.colTop(x, z, y, step); if (t > g) { P.ssup = null; return t; } return g; };
+
+  /* ---------- analytic ride surfaces (GAME.world.addSurface): allocation-free lookup ----------
+     PHYS.surf(x,z,yHint) -> bool; result in PHYS.ss (surface) / PHYS.sy (top). Same rule as GAME.world.surfaceAt (top <= yHint + .6).
+     Stairs are smoothed (average of heightAt along the heading) so they ride as a slope; PHYS.raw = true reads the raw steps.
+     PHYS.gh(x,z,yHint) = max(H, surface top) (works whether or not W2 folded surfaceAt into H); PHYS.ssup = supporting surface or null. */
+  P.sy = 0; P.ss = null; P.ssup = null; P.raw = false;
+  const STX = [-.45, -.3, -.15, 0, .15, .3, .45];
+  function stairsY(s, x, z) {
+    const fx = Math.sin(S.h), fz = Math.cos(S.h); let sum = 0, n = 0;
+    for (let i = 0; i < 7; i++) { const y = s.heightAt(x + fx * STX[i], z + fz * STX[i]); if (y !== null && y !== undefined && y === y) { sum += y; n++; } }
+    return n ? sum / n : null;
+  }
+  P.surf = function (x, z, yHint) {
+    P.ss = null; P.sy = -1e9;
+    const W = GAME.world; if (!W.surfaces.length) return false;
+    const grid = W._sgrid, l = grid ? grid.get(W._skey(Math.floor(x / W._SC), Math.floor(z / W._SC))) : null;
+    if (!l || !l.length) return false;
+    const lim = Number.isFinite(yHint) ? yHint + .6 : Infinity;
+    for (let i = 0; i < l.length; i++) {
+      const s = l[i]; let y = s.heightAt(x, z);
+      if (y === null || y === undefined || !(y === y) || y > lim) continue;
+      if (s.kind === 'stairs' && !P.raw) { const ys = stairsY(s, x, z); if (ys !== null) y = ys; }
+      if (y > P.sy) { P.sy = y; P.ss = s; }
+    }
+    return P.ss !== null;
+  };
+  P.gh = function (x, z, yHint) {
+    const h = H(x, z); P.ssup = null;
+    if (P.surf(x, z, yHint) && P.sy >= h - .03) { P.ssup = P.ss; return P.sy > h ? P.sy : h; }
+    return h;
+  };
+  P.gTop = (x, z) => P.gh(x, z, undefined);
+  /* height the rider will land on (used by tricks.js to know how long the air time is) */
+  P.landY = function () { if (P.ta) { const q = P.ta, uC = q.R * Math.sin(q.th); return P.tu >= uC - 1e-6 ? q.lipY : q.y0 + q.R - Math.sqrt(Math.max(0, q.R * q.R - P.tu * P.tu)); } return P.gh(S.x, S.z, S.y); };
+  /* transition (tr) geometry, cached on the surface. Profile in the vertical plane: u = horizontal distance up the wall from (ox,oz),
+     arc length sg along the curve (quarter circle radius R, ends at slope angle th <= 90 deg) then a vertical extension vl up to the lip. */
+  P.trp = function (s) {
+    let q = s._trp; if (q) return q;
+    const t = s.tr, dl = Math.hypot(t.dx, t.dz) || 1, dx = t.dx / dl, dz = t.dz / dl, R = Math.max(.3, t.R), hl = Math.max(.1, t.lipY - t.y0);
+    const th = hl >= R ? PI / 2 : Math.acos(Math.max(-1, 1 - hl / R)), vl = hl >= R ? hl - R : 0;
+    q = s._trp = { s, ox: t.ox, oz: t.oz, dx, dz, px: -dz, pz: dx, y0: t.y0, R, th, vl, sMax: R * th + vl, hw: t.len > 0 ? t.len / 2 : 1e9, lipY: t.lipY };
+    return q;
+  };
 
   /* ---------- state helpers ---------- */
   P.resetState = function () {
     S.v = 0; S.vy = 0; S.pvy = 0; S.air = 0; S.crash = 0; S.spin = S.pit = 0; S.lean = S.cz = 0; S.wh = 0; S.whT = 0; S.whS = 0; S.hand = 0; S.st = 0; S.jd = 0;
     S.acc = S.brk = S.susp = S.wob = 0; S.grind = null; S.gkind = ''; S.bal = 0; S.manual = S.nose = false; S.ap = 0; S.airT = 0; S.boost = false;
     P.jbuf = 0; P.gcool = 0; P.coy = 0; P.pg = null; P.gr = null;
+    P.tp = null; P.ta = null; P.rev = false; S.pump = 0; S.stall = null; S.camH = S.h; P.sbr = -1e9;
     if (window.TRICKS && TRICKS.reset) TRICKS.reset();
   };
-  P.jbuf = 0; P.gcool = 0; P.coy = 0; P.pg = null; P.gr = null; P.gt = 0; P.gdir = 1; P.gseed = 0; P.jumped = false; P.lastWhManual = false;
+  P.tp = null; P.ta = null; P.rev = false; P.sbr = -1e9; P.thrPrev = false; P.rdir = 1; P.jbuf = 0; P.gcool = 0; P.coy = 0; P.pg = null; P.gr = null; P.gt = 0; P.gdir = 1; P.gseed = 0; P.jumped = false; P.lastWhManual = false;
   return P;
 })();
 
@@ -134,16 +186,19 @@ const PHYS = window.PHYS = (function () {
 function bail(reason, quality) {
   GAME.emit('crash', { impact: Math.abs(S.vy) + S.v, speed: S.v, reason: reason || 'bail', quality: quality || 'bail' });
   if (S.grind !== null) endGrind('fall', true);
+  if (S.stall) stallEnd('fall', true);
+  PHYS.tp = null; PHYS.ta = null; PHYS.rev = false; S.pump = 0;
   if (window.TRICKS) TRICKS.fail();
   S.crash = 2.4; S.v *= .4; S.air = 0; S.spin = S.pit = 0; S.cs = R() < .5 ? 1 : -1; S.whT = 0; S.wh = 0; S.manual = S.nose = false; S.wob = 0; S.susp = .8; S.airT = 0; S.vy = 0; S.pvy = 0;
   pop('Wipeout!', 2000);
 }
 const QN = ['perfect', 'clean', 'sloppy', 'bail'];
 /* landing severity 0 perfect / 1 clean / 2 sloppy / 3 bail from rotation error, normal impact speed, attitude and hands */
-function landSeverity(onRail, gx, gz) {
+function landSeverity(onRail, trImp) {
   const a = Math.abs(S.spin), n = Math.round(a / PI), es = Math.abs(a - n * PI), fl = Math.round(-S.pit / (2 * PI)), ef = Math.abs(-S.pit - fl * 2 * PI);
-  const f = [Math.sin(S.h), Math.cos(S.h)], sl = (H(S.x + f[0] * .6, S.z + f[1] * .6) - H(S.x - f[0] * .6, S.z - f[1] * .6)) / 1.2;
-  const imp = Math.max(0, (sl * S.v - S.vy) / Math.sqrt(1 + sl * sl)) * (onRail ? .55 : 1), angErr = Math.abs(S.ap - Math.atan(sl));
+  const tr = trImp !== undefined, fx = Math.sin(S.h), fz = Math.cos(S.h), sl = tr ? 0 : (PHYS.gh(S.x + fx * .6, S.z + fz * .6, S.y) - PHYS.gh(S.x - fx * .6, S.z - fz * .6, S.y)) / 1.2;
+  /* transition lip airs: impact = speed into the wall surface (0 on a vertical wall), attitude is not judged (the revert owns it) */
+  const imp = tr ? trImp : Math.max(0, (sl * S.v - S.vy) / Math.sqrt(1 + sl * sl)) * (onRail ? .55 : 1), angErr = tr ? 0 : Math.abs(S.ap - Math.atan(sl));
   let sev = 0;
   const sImp = imp < 5.5 ? 0 : imp < 9.5 ? 1 : imp < 14 ? 2 : 3; if (sImp > sev) sev = sImp;
   const rs = es < .18 ? 0 : es < .4 ? 1 : es < .8 ? 2 : 3, fs = ef < .2 ? 0 : ef < .5 ? 1 : ef < .9 ? 2 : 3;
@@ -155,17 +210,18 @@ function landSeverity(onRail, gx, gz) {
   land.imp = imp; land.n = n; land.fl = fl; land.es = es; land.ef = ef;
   return sev;
 }
-function land(onRail) {
-  const sev = landSeverity(onRail), q = QN[sev], n = land.n, fl = land.fl, imp = land.imp, front = fl < 0, air = S.airT;
+function land(onRail, trImp) {
+  const sev = landSeverity(onRail, trImp), q = QN[sev], n = land.n, fl = land.fl, imp = land.imp, front = fl < 0, air = S.airT;
   if (sev >= 3) { bail('landing', 'bail'); S.pvy = 0; return false; }
   const clean = sev <= 1;
   S.susp = Math.max(S.susp, Math.min(1, .18 + imp / 15));
   if (sev === 2) { S.v *= .86; S.wob = .75; } else if (sev === 1) S.v *= .985; else S.v = Math.min(S.v * 1.012, S.v + .4);
   if (S.hand && k.nh) S.wob = Math.max(S.wob, .5);
-  GAME.emit('land', { spin: n * 180, flips: Math.abs(fl), front, clean, impact: imp, hands: S.hand, manual: S.whS, quality: q, air });
+  GAME.emit('land', { spin: n * 180, flips: Math.abs(fl), front, clean, impact: imp, hands: S.hand, manual: S.whS, quality: q, air, transition: trImp !== undefined });
   if (window.TRICKS) TRICKS.land(q, { spinN: n, flips: fl, hands: S.hand });
   S.whS = 0; S.air = 0; S.spin = 0; S.pit = 0; S.vy = 0; S.hand = 0; S.airT = 0; S.ap = 0;
-  { const f = [Math.sin(S.h), Math.cos(S.h)]; S.pvy = Math.max(-6, Math.min(6, S.v * (H(S.x + f[0] * .6, S.z + f[1] * .6) - H(S.x - f[0] * .6, S.z - f[1] * .6)) / 1.2)); }
+  if (trImp !== undefined) { PHYS.jbuf = 0; S.pvy = 0; return true; }
+  { const fx = Math.sin(S.h), fz = Math.cos(S.h); S.pvy = Math.max(-6, Math.min(6, S.v * (PHYS.gh(S.x + fx * .6, S.z + fz * .6, S.y) - PHYS.gh(S.x - fx * .6, S.z - fz * .6, S.y)) / 1.2)); }
   if (PHYS.jbuf > 0 && !S.crash) { PHYS.jbuf = 0; startJump(true); }
   return true;
 }
@@ -179,7 +235,7 @@ function startJump(bhop) {
 /* collision: move (dx,dz); block void/edges and walls taller than maxStep above y. returns true if blocked */
 function moveCol(dx, dz, maxStep, allowPit) {
   if (!window.parkReady) { S.x += dx; S.z += dz; return false; }
-  const ox = S.x, oz = S.z, ok = (x, z) => { const g = H(x, z), ph = window.parkHeightAt ? window.parkHeightAt(x, z) : null, blocked = window.cityBlockedAt && window.cityBlockedAt(x, z); return Number.isFinite(g) && g - S.y <= maxStep && !blocked && (allowPit || !Number.isFinite(ph) || ph >= 5.29); };
+  const ox = S.x, oz = S.z, stp = Math.hypot(dx, dz) * 3.5, ok = (x, z) => { const g = PHYS.gh(x, z, S.y), ph = window.parkHeightAt ? window.parkHeightAt(x, z) : null, blocked = window.cityBlockedAt && window.cityBlockedAt(x, z); return Number.isFinite(g) && g - S.y <= maxStep + (PHYS.ssup ? stp : 0) && !blocked && (allowPit || !Number.isFinite(ph) || ph >= 5.29); };
   const nx = ox + dx, nz = oz + dz;
   moveCol.bx = 0; moveCol.bz = 0;
   if (ok(nx, nz)) { S.x = nx; S.z = nz; return false; }
@@ -209,17 +265,22 @@ function hitNormal(nx, nz) {
 }
 function treeHit(t) { const dx = S.x - t[0], dz = S.z - t[1], d2 = dx * dx + dz * dz; if (d2 < .6 && S.y - t[2] < 4) { const d = Math.sqrt(d2) || .01; S.x += dx / d * .12; S.z += dz / d * .12; if (S.v > 11 && !S.crash) bail('tree'); else { S.v *= .8; bonk(S.v * .5); } } }
 
-/* ================= grinds ================= */
+/* ================= grinds / stalls ================= */
 const wrapA = a => ((a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI;
 function tryGrind(air) {
-  if (PHYS.gcool > 0 || S.crash) return false;
+  if (PHYS.gcool > 0 || S.crash || PHYS.ta) return false;
   const l = PHYS.railAt(S.x, S.z); if (!l) return false;
   for (let i = 0; i < l.length; i++) {
     const r = l[i], rx = S.x - r.ax, rz = S.z - r.az, t = (rx * r.ux + rz * r.uz) / r.len; if (t < -.02 || t > 1) continue;
     const cx = r.ax + r.dx * t, cz = r.az + r.dz * t, lat = Math.hypot(S.x - cx, S.z - cz); if (lat > .6) continue;
     const yr = r.ay + (r.by - r.ay) * t, dy = S.y - yr;
-    if (air) { if (S.vy > 2.2 || dy < -.55 || dy > .4) continue; } else if (Math.abs(dy) > .14 || S.v < 2.5) continue;
-    const a = Math.abs(wrapA(S.h - r.ang)), al = Math.min(a, PI - a); if (al > 1.3) continue;
+    if (air) { if (S.vy > 2.2 || dy < -.55 || dy > .4) continue; } else if (Math.abs(dy) > .14) continue;
+    const a = Math.abs(wrapA(S.h - r.ang)), al = Math.min(a, PI - a);
+    if (al > 1.3) {   /* (nearly) square-on to a ledge / box / coping at low speed = stall; thin rails are not stalled on */
+      if (r.kind !== 'rail' && S.v < 3 && (air || S.v > .4) && !(air && S.airT < .12)) { if (air) { PHYS.jbuf = 0; if (!land(true)) return true; } stallStart(r.kind, cx, yr, cz, null); return true; }
+      continue;
+    }
+    if (!air && S.v < 2.5) continue;
     if (air && S.airT < .12) continue;
     if (air) { PHYS.gr = r; PHYS.jbuf = 0; if (!land(true)) return true; } else PHYS.gr = r;
     startGrind(r, t, al > .55, Math.cos(S.h - r.ang) >= 0 ? 1 : -1); return true;
@@ -228,8 +289,9 @@ function tryGrind(air) {
 }
 function startGrind(r, t, board, dir) {
   S.grind = r.id; S.gkind = board ? 'boardslide' : 'grind'; PHYS.gr = r; PHYS.gt = 0; PHYS.gdir = dir; PHYS.gseed = (typeof r.id === 'number' ? r.id : r.len) * 1.7; PHYS.gp = t;
-  S.air = 0; S.vy = 0; S.pvy = 0; S.bal = 0; S.airT = 0; S.spin = 0; S.pit = 0; S.manual = S.nose = false; S.wh = 0;
-  GAME.emit('grind:start', { rail: r.id, kind: S.gkind, time: 0 });
+  S.air = 0; S.vy = 0; S.pvy = 0; S.bal = 0; S.airT = 0; S.spin = 0; S.pit = 0; S.manual = S.nose = false; S.wh = 0; PHYS.tp = null; PHYS.ta = null; PHYS.rev = false;
+  const tc = Math.max(0, Math.min(1, t)); S.gx = r.ax + r.dx * tc; S.gz = r.az + r.dz * tc; S.gy = r.ay + (r.by - r.ay) * tc;
+  GAME.emit('grind:start', { rail: r.id, kind: S.gkind, time: 0, x: S.gx, y: S.gy, z: S.gz, railKind: r.kind });
   if (window.TRICKS) TRICKS.grindStart(S.gkind, dir);
 }
 function endGrind(reason, fail) {
@@ -239,17 +301,39 @@ function endGrind(reason, fail) {
   else if (reason === 'jump') { const jm = Math.sqrt(Math.max(.2, GAME.vehicle.jump || 1)); S.air = 1; S.vy = 4.3 * jm; S.airT = 0; S.jd = 1; S.ap = 0; GAME.emit('jump', { vy: S.vy, speed: S.v }); }
   else { S.air = 1; S.vy = 1.2; S.airT = 0; S.ap = 0; S.v *= .75; S.wob = .6; }
   S.spin = S.pit = 0; S.hand = 0;
-  GAME.emit('grind:end', { rail: id, kind, time, reason, fail: !!fail });
+  GAME.emit('grind:end', { rail: id, kind, time, reason, fail: !!fail, x: S.gx, y: S.gy, z: S.gz, railKind: r ? r.kind : '' });
   if (window.TRICKS) TRICKS.grindEnd(kind, time, !!fail);
+}
+/* hand over to the next segment of a chain (kinked rail, stair handrail with landings): the segment whose end point touches the
+   point we just left (same `chain` tag: 0.6 m tolerance, else 0.3 m) and that continues in roughly the same direction */
+function chainNext(r, atEnd) {
+  const ex = atEnd ? r.bx : r.ax, ey = atEnd ? r.by : r.ay, ez = atEnd ? r.bz : r.az, l = PHYS.railAt(ex, ez); if (!l) return null;
+  const tx = (atEnd ? 1 : -1) * r.ux, tz = (atEnd ? 1 : -1) * r.uz; let best = null, bd = 1e9, bdir = 1;
+  for (let i = 0; i < l.length; i++) {
+    const n = l[i]; if (n === r) continue;
+    const da = Math.hypot(n.ax - ex, n.ay - ey, n.az - ez), db = Math.hypot(n.bx - ex, n.by - ey, n.bz - ez), tol = n.chain !== undefined && n.chain === r.chain ? .6 : .3;
+    const useA = da <= db, d = useA ? da : db; if (d > tol || d >= bd) continue;
+    const dir = useA ? 1 : -1; if (dir * (n.ux * tx + n.uz * tz) < .26) continue;
+    best = n; bd = d; bdir = dir;
+  }
+  if (best) PHYS.gdir = bdir;
+  return best;
 }
 function grindStep(dt, sg) {
   const r = PHYS.gr; if (!r) { endGrind('end'); return; }
   PHYS.gt += dt;
-  S.v = Math.max(0, S.v - (.9 + .05 * S.v) * dt); if (k.t) S.v += 1.6 * dt;
+  const m = PHYS.gdir * (r.by - r.ay) / r.len;   /* uphill positive: down a stair rail the rider speeds up */
+  S.v = Math.max(0, S.v - (.9 + .05 * S.v) * dt - 4.7 * m / (1 + .6 * m * m) * dt); if (k.t) S.v += 1.6 * dt;
   PHYS.gp += PHYS.gdir * S.v * dt / r.len;
-  const p = PHYS.gp, tc = Math.max(0, Math.min(1, p)), cx = r.ax + r.dx * tc, cz = r.az + r.dz * tc, yr = r.ay + (r.by - r.ay) * tc;
-  S.x += (cx - S.x) * Math.min(1, dt * 16); S.z += (cz - S.z) * Math.min(1, dt * 16); S.y = yr; S.vy = 0;
-  const th = PHYS.gdir > 0 ? r.ang : r.ang + PI; S.h += wrapA(th - S.h) * Math.min(1, dt * (S.gkind === 'boardslide' ? 7 : 11));
+  const p = PHYS.gp;
+  if (p < 0 || p > 1) {
+    const atEnd = p > 1, nx = chainNext(r, atEnd);
+    if (nx) { const carry = (atEnd ? p - 1 : -p) * r.len; PHYS.gr = nx; PHYS.gp = PHYS.gdir > 0 ? carry / nx.len : 1 - carry / nx.len; }
+  }
+  const rr = PHYS.gr, pp = PHYS.gp, tc = Math.max(0, Math.min(1, pp)), cx = rr.ax + rr.dx * tc, cz = rr.az + rr.dz * tc, yr = rr.ay + (rr.by - rr.ay) * tc;
+  S.x += (cx - S.x) * Math.min(1, dt * 16); S.z += (cz - S.z) * Math.min(1, dt * 16); S.y = S.y + (yr - S.y) * Math.min(1, dt * 40); S.vy = 0;
+  S.gx = cx; S.gy = yr; S.gz = cz;
+  const th = PHYS.gdir > 0 ? rr.ang : rr.ang + PI; S.h += wrapA(th - S.h) * Math.min(1, dt * (S.gkind === 'boardslide' ? 7 : 11));
   const gt = PHYS.gt, drift = (.9 + .22 * gt) * Math.sin(gt * 2.1 + PHYS.gseed) + .3 * Math.sin(gt * 4.3 + PHYS.gseed * 2.3);
   S.bal += (drift * 1.0 - sg * 2.6) * dt; S.bal -= S.bal * .25 * dt; S.bal = Math.max(-1.2, Math.min(1.2, S.bal));
   S.lean += (S.bal * .22 - S.lean) * Math.min(1, dt * 8); S.st += (sg - S.st) * Math.min(1, dt * 11);
@@ -257,8 +341,173 @@ function grindStep(dt, sg) {
   if (k.j && !S.jd) { endGrind('jump'); return; }
   if (Math.abs(S.bal) >= 1) { endGrind('fall', true); return; }
   if (S.v < 1.0) { endGrind('fall', true); return; }
-  if (p < 0 || p > 1) { endGrind('end'); return; }
+  if (pp < 0 || pp > 1) { endGrind('end'); return; }
   if (window.TRICKS) TRICKS.grindTick(dt);
+}
+
+/* ---- stalls: hold a pose on a ledge top / the coping until throttle (drop in) or jump ---- */
+const ST = { kind: '', t: 0 };
+function stallStart(kind, x, y, z, q) {
+  S.stall = ST; ST.kind = kind || 'ledge'; ST.t = 0; PHYS.sx = x; PHYS.sy2 = y; PHYS.sz = z; PHYS.sq = q; PHYS.sthr = 0;
+  S.x = x; S.z = z; S.y = y; S.v = 0; S.vy = 0; S.pvy = 0; S.air = 0; S.airT = 0; S.spin = S.pit = 0; S.hand = 0; S.manual = S.nose = false; S.wh = 0;
+  PHYS.tp = null; PHYS.ta = null; PHYS.rev = false; S.gx = x; S.gy = y; S.gz = z;
+  GAME.emit('stall:start', { kind: ST.kind, x, y, z });
+}
+function stallEnd(reason) {
+  if (!S.stall) return;
+  const kind = ST.kind, time = ST.t, q = PHYS.sq; S.stall = null; PHYS.gcool = .7; PHYS.sq = null;
+  const jm = Math.sqrt(Math.max(.2, GAME.vehicle.jump || 1));
+  if (reason === 'fall') { /* bailed: nothing else to do */ }
+  else if (q) {
+    const w = (S.x - q.ox) * q.px + (S.z - q.oz) * q.pz;
+    if (reason === 'jump') { S.jd = 1; GAME.emit('jump', { vy: 3.8 * jm, speed: 0 }); PHYS.tsg = q.sMax; trLaunch(q, 3.8 * jm, 0, 0, w, true); }
+    else { S.h = trHead(q, PI); PHYS.rdir = 1; trEnter(q, q.sMax, -.7, 0, w); }
+  } else if (reason === 'jump') startJump(false);
+  else S.v = 1.8;
+  GAME.emit('stall:end', { kind, time, reason, x: S.x, y: S.y, z: S.z });
+}
+function stallStep(dt, thr) {
+  ST.t += dt; S.v = 0; S.vy = 0; S.x = PHYS.sx; S.z = PHYS.sz; S.y = PHYS.sy2; S.gx = S.x; S.gy = S.y; S.gz = S.z;
+  S.acc += (0 - S.acc) * Math.min(1, dt * 8); S.brk += (0 - S.brk) * Math.min(1, dt * 8); S.st += (0 - S.st) * Math.min(1, dt * 8); S.lean += (0 - S.lean) * Math.min(1, dt * 8);
+  S.gp += ((PHYS.sq ? -.5 : 0) - S.gp) * Math.min(1, dt * 8);
+  PHYS.sthr = thr ? PHYS.sthr + dt : 0;
+  const edge = thr && !PHYS.thrPrev;
+  if (ST.t > .22 && ((k.j && !S.jd) || edge || PHYS.sthr > .5)) stallEnd(k.j && !S.jd ? 'jump' : 'drop');
+}
+
+/* ================= transitions (surfaces with a `tr` block) =================
+   Rider state on the wall: arc length PHYS.tsg along the profile, tangential speed PHYS.tc (+ up the wall), lateral speed PHYS.tvw (along the
+   coping), lateral position PHYS.tw. dc/dt = -g sin(slope): speed converts to height exactly (v^2 = v0^2 - 2 g dh), minus rolling friction.
+   Reaching the coping with c > 2 m/s launches straight up (PHYS.ta = air above the lip: no motion across the wall, lateral speed kept). */
+const trSin = (q, sg) => sg >= q.R * q.th ? Math.sin(q.th) : Math.sin(sg / q.R);
+const trCos = (q, sg) => sg >= q.R * q.th ? Math.cos(q.th) : Math.cos(sg / q.R);
+const trU = (q, sg) => sg <= 0 ? sg : sg >= q.R * q.th ? q.R * Math.sin(q.th) + (sg - q.R * q.th) * Math.cos(q.th) : q.R * Math.sin(sg / q.R);
+const trY = (q, sg) => sg <= 0 ? q.y0 : sg >= q.R * q.th ? q.y0 + q.R * (1 - Math.cos(q.th)) + (sg - q.R * q.th) * Math.sin(q.th) : q.y0 + q.R * (1 - Math.cos(sg / q.R));
+/* plane angle psi (0 = up the wall, +pi/2 = along +perp) <-> world heading */
+const trHead = (q, psi) => Math.atan2(Math.cos(psi) * q.dx + Math.sin(psi) * q.px, Math.cos(psi) * q.dz + Math.sin(psi) * q.pz);
+const trPsi = (q, h) => { const fx = Math.sin(h), fz = Math.cos(h); return Math.atan2(fx * q.px + fz * q.pz, fx * q.dx + fz * q.dz); };
+function trPlace(q) { const u = trU(q, PHYS.tsg), w = PHYS.tw; S.x = q.ox + q.dx * u + q.px * w; S.z = q.oz + q.dz * u + q.pz * w; S.y = trY(q, PHYS.tsg); }
+function trEnter(q, sg, c, vw, w) {
+  PHYS.tp = q; PHYS.rvt = false; PHYS.tsg = sg; PHYS.tc = c; PHYS.tvw = vw; PHYS.tw = w; PHYS.ta = null; PHYS.tbud = .09; PHYS.rdir = vw < -.5 ? -1 : 1;
+  S.air = 0; S.vy = 0; S.pvy = 0; S.manual = S.nose = false; S.wh = 0; S.whT = 0; PHYS.pg = null; S.airT = 0;
+  trPlace(q); S.v = Math.hypot(c, vw);
+}
+/* wall -> ground at the bottom of the curve */
+function trLeave(q, c, vw) {
+  PHYS.tp = null; const s3 = Math.hypot(c, vw); S.v = s3; if (s3 > .3) S.h = trHead(q, Math.atan2(vw, c));
+  S.y = q.y0; S.vy = 0; S.pvy = 0; PHYS.pg = null; S.pump = 0;
+}
+/* wall -> free air (hop off the wall or slid off the side) */
+function trLaunch(q, vy, vu, vw, w, rev) {
+  PHYS.tp = null; PHYS.ta = q; PHYS.tu = trU(q, PHYS.tsg); if (rev && !(vu === 0 && vy > 0)) rev = false;
+  PHYS.tw = w; PHYS.tvu = vu; PHYS.tvw = vw;
+  S.air = 1; S.vy = vy; S.airT = 0; S.spin = 0; S.pit = 0; S.hand = 0; S.manual = S.nose = false; S.ap = Math.atan2(vy, Math.max(Math.abs(vw), 1)); PHYS.coy = 0; PHYS.jumped = true; PHYS.jbuf = 0; S.pump = 0;
+  S.v = Math.hypot(vu, vw, vy);
+  PHYS.rev = !!rev;
+  if (rev) {
+    /* auto-revert: the heading is mirrored across the wall (exactly 180 deg when you went up square) over ~70 % of the air time */
+    const tgt = trHead(q, PI - Math.atan2(vw, vy)); let d = wrapA(tgt - S.h);
+    if (Math.abs(d) > PI - .35) { PHYS.rdir = vw < -.5 ? -1 : vw > .5 ? 1 : (S.st < -.2 ? 1 : S.st > .2 ? -1 : PHYS.rdir || 1); d = PHYS.rdir > 0 ? (d < 0 ? d + 2 * PI : d) : (d > 0 ? d - 2 * PI : d); }
+    PHYS.rh0 = S.h; PHYS.rdl = d; PHYS.rt = 0; PHYS.rT = Math.max(.22, Math.min(.9, .7 * 2 * vy / 9.8));
+  }
+  GAME.emit('takeoff', { speed: S.v, vy: S.vy, transition: true });
+}
+/* ground -> wall: rider has rolled onto the curve of a surface with a `tr` block */
+function trCheck() {
+  if (!GAME.world.surfaces.length || !PHYS.surf(S.x, S.z, S.y) || !PHYS.ss.tr) return false;
+  const q = PHYS.trp(PHYS.ss), rx = S.x - q.ox, rz = S.z - q.oz, u = rx * q.dx + rz * q.dz, w = rx * q.px + rz * q.pz, uC = q.R * Math.sin(q.th);
+  if (u < .03 || Math.abs(w) > q.hw || u > uC + .05) return false;
+  const sg = u < uC - .001 ? q.R * Math.asin(Math.min(1, u / q.R)) : q.R * q.th + Math.max(0, Math.min(q.vl, S.y - (q.y0 + q.R * (1 - Math.cos(q.th)))));
+  if (Math.abs(S.y - trY(q, sg)) > .5) return false;
+  const fx = Math.sin(S.h), fz = Math.cos(S.h), cosT = trCos(q, sg), c = S.v * (fx * q.dx + fz * q.dz) / Math.max(.7, cosT), vw = S.v * (fx * q.px + fz * q.pz);
+  if (c <= 0 && trSin(q, sg) < .3) return false;
+  trEnter(q, sg, c, vw, w); return true;
+}
+function trStep(dt, sg, thr, veh, mx) {
+  const q = PHYS.tp; let c = PHYS.tc, vw = PHYS.tvw, sgm = PHYS.tsg, s3 = Math.hypot(c, vw);
+  S.boost = false; S.manual = S.nose = false;
+  S.acc += ((thr ? 1 : 0) - S.acc) * Math.min(1, dt * (thr && S.acc < 1 ? 7 : 10));
+  const pumping = !!(k.t && k.b && c < -.3), bk = k.b && !pumping ? 1 : 0;
+  S.brk += (bk - S.brk) * Math.min(1, dt * (bk ? 1.8 : 9));
+  /* steering turns the facing; the velocity direction in the wall plane follows it (carve). Rolling backwards = auto-revert */
+  S.st += (sg - S.st) * Math.min(1, dt * 11);
+  S.h -= S.st * 2.7 * (veh.handling || 1) * Math.min(1, s3 / 2.5) / (1 + s3 / 15) * dt;
+  if (s3 > .25) {
+    const psiV = Math.atan2(vw, c), dif = wrapA(psiV - trPsi(q, S.h));
+    if (Math.abs(dif) >= 1.9) PHYS.rvt = true; else if (Math.abs(dif) < .06) PHYS.rvt = false;
+    if (!PHYS.rvt) {
+      const np = psiV - dif * Math.min(1, dt * 5); c = s3 * Math.cos(np); vw = s3 * Math.sin(np);
+      S.h += wrapA(trHead(q, np) - S.h) * Math.min(1, dt * 1.5);
+    } else {
+      const tg = trHead(q, psiV), dh = wrapA(tg - S.h), st = 7 * dt;
+      if (Math.abs(dh) <= st) S.h = tg; else S.h += (Math.abs(dh) > 2.9 ? PHYS.rdir : dh > 0 ? 1 : -1) * st;
+    }
+  }
+  /* friction / brake / throttle / pump */
+  const sinT = trSin(q, sgm), cosT = trCos(q, sgm);
+  let dr = (.22 + .009 * s3) * dt; if (bk) dr += (6.5 + 12.5 * S.brk) * dt;
+  let th = 0; if (S.acc > .01) th = 6 * MODE_ACC[S.mode] * (window.scAcc || 1) * (veh.accel || 1) * S.acc * Math.max(0, 1 - s3 / mx) * Math.max(0, cosT) * dt;
+  let s3n = Math.max(0, s3 - dr + th);
+  if (pumping && PHYS.tbud > 0) {   /* energy injection worth ~9 % of the speed the rider will have at the bottom (vb), spread over the descent */
+    const g = Math.min(PHYS.tbud, .2 * dt), vb2 = s3n * s3n + 19.6 * Math.max(0, S.y - q.y0); PHYS.tbud -= g;
+    s3n = Math.min(Math.sqrt(s3n * s3n + 2 * g * vb2), Math.max(s3n, mx * 1.2));
+  }
+  if (c > .5) PHYS.tbud = .09;
+  S.pump += ((pumping && PHYS.tbud > 0 ? 1 : 0) - S.pump) * Math.min(1, dt * 10);
+  if (s3 > 1e-4) { const f = s3n / s3; c *= f; vw *= f; }
+  /* gravity along the curve (2 sub-steps) */
+  const hh = dt * .5;
+  for (let i = 0; i < 2; i++) { c -= 9.8 * trSin(q, sgm) * hh; sgm += c * hh; if (sgm <= 0) break; }
+  PHYS.tw += vw * dt;
+  S.lean += (S.st * Math.min(s3 / 18, 1) * .35 - S.lean) * Math.min(1, dt * 8);
+  S.susp = Math.max(S.susp, Math.min(.3, .03 * s3 * sinT));
+  if (sgm <= 0) { PHYS.tsg = 0; trPlaceFlat(q); trLeave(q, c, vw); return; }
+  if (PHYS.tw > q.hw || PHYS.tw < -q.hw) {   /* slid off the side of the wall: free fall with the velocity we had */
+    const sT = trSin(q, sgm), cT = trCos(q, sgm), vx = c * cT * q.dx + vw * q.px, vz = c * cT * q.dz + vw * q.pz;
+    PHYS.tp = null; S.air = 1; S.vy = c * sT; S.v = Math.hypot(vx, vz); if (S.v > .3) S.h = Math.atan2(vx, vz); S.airT = 0; S.ap = Math.atan2(S.vy, Math.max(S.v, 1)); PHYS.coy = 0; PHYS.jumped = true;
+    GAME.emit('takeoff', { speed: S.v, vy: S.vy, transition: true }); return;
+  }
+  if (sgm >= q.sMax) {
+    PHYS.tsg = sgm = q.sMax; PHYS.tc = c; PHYS.tvw = vw; trPlace(q); S.v = Math.hypot(c, vw);
+    if (c > 2) { trLaunch(q, c, 0, vw, PHYS.tw, true); return; }
+    if (S.v >= 2.5 && tryGrind(false)) return;
+    if (c > .2 && S.v < 3) { stallStart('coping', S.x, S.y, S.z, q); return; }
+    c = Math.min(c, 0);
+  }
+  PHYS.tc = c; PHYS.tvw = vw; PHYS.tsg = sgm; trPlace(q); S.v = Math.hypot(c, vw);
+  { const psiF = trPsi(q, S.h), gt = -Math.atan2(trSin(q, sgm) * Math.cos(psiF), trCos(q, sgm)); S.gp += (gt - S.gp) * Math.min(1, dt * 18); }
+  if (k.j && !S.jd && !S.crash) {   /* hop off the wall (keeps the momentum, pushes away from the surface) */
+    S.jd = 1; const jm = 3.6 * Math.sqrt(Math.max(.2, GAME.vehicle.jump || 1)), sT = trSin(q, sgm), cT = trCos(q, sgm);
+    GAME.emit('jump', { vy: c * sT + jm * cT, speed: S.v });
+    trLaunch(q, c * sT + jm * cT, c * cT - jm * sT, vw, PHYS.tw, false); return;
+  }
+  if (window.TRICKS) TRICKS.ground(dt, '');
+}
+function trPlaceFlat(q) { S.x = q.ox + q.px * PHYS.tw; S.z = q.oz + q.pz * PHYS.tw; S.y = q.y0; }
+/* air above a transition: motion is analytic (u across the wall, w along it), the heading reverts, landing re-enters the wall */
+function trAirMove(dt) {
+  const q = PHYS.ta, uC = q.R * Math.sin(q.th);
+  PHYS.tu += PHYS.tvu * dt; PHYS.tw += PHYS.tvw * dt;
+  if (PHYS.tu >= uC) { PHYS.tu = uC; if (PHYS.tvu > 0) PHYS.tvu = 0; }
+  if (PHYS.rev) { PHYS.rt += dt; const p = Math.min(1, PHYS.rt / PHYS.rT), e = p * p * (3 - 2 * p); S.h = PHYS.rh0 + PHYS.rdl * e; }
+  S.x = q.ox + q.dx * PHYS.tu + q.px * PHYS.tw; S.z = q.oz + q.dz * PHYS.tu + q.pz * PHYS.tw;
+  if (PHYS.tu <= 0 || Math.abs(PHYS.tw) > q.hw + .05) {   /* left the wall: ordinary air with the same velocity */
+    const vx = PHYS.tvu * q.dx + PHYS.tvw * q.px, vz = PHYS.tvu * q.dz + PHYS.tvw * q.pz;
+    PHYS.ta = null; S.v = Math.hypot(vx, vz); if (S.v > .5) S.h = Math.atan2(vx, vz); PHYS.rev = false;
+  }
+}
+function trAirLand() {
+  const q = PHYS.ta, u = PHYS.tu, uC = q.R * Math.sin(q.th), top = u >= uC - 1e-6, yw = PHYS.landY();
+  if (S.vy > 0 || S.y > yw) return false;
+  const sT = top ? Math.sin(q.th) : u / q.R, cT = top ? Math.cos(q.th) : Math.sqrt(Math.max(0, 1 - sT * sT)), sgm = top ? q.sMax : q.R * Math.asin(Math.min(1, sT));
+  const cl = PHYS.tvu * cT + S.vy * sT, imp = Math.max(0, PHYS.tvu * sT - S.vy * cT), vw = PHYS.tvw, s3 = Math.hypot(cl, vw);
+  S.y = yw; S.v = s3;
+  if (PHYS.rev) { S.h = PHYS.rh0 + PHYS.rdl; PHYS.rev = false; }
+  const w = PHYS.tw; PHYS.ta = null;
+  if (!land(false, imp)) return true;
+  const f = s3 > 1e-3 ? S.v / s3 : 1;
+  trEnter(q, sgm, cl * f, vw * f, w);
+  return true;
 }
 
 /* ================= main step ================= */
@@ -275,9 +524,14 @@ function step(dt) {
     if (PHYS.colResolve(PHYS.CSTEP)) S.v = 0;
     S.y = PHYS.ground(S.x, S.z, S.y, PHYS.CSTEP); S.acc = S.brk = 0;
   }
+  else if (S.stall) stallStep(dt, thr);
   else if (S.grind !== null) grindStep(dt, sg);
   else if (S.air) airStep(dt, sg, thr, f, veh);
+  else if (PHYS.tp) trStep(dt, sg, thr, veh, mx);
   else groundStep(dt, sg, thr, f, veh, mx, an);
+  PHYS.thrPrev = !!thr;
+  if (S.pump > 0 && !PHYS.tp) { S.pump -= dt * 4; if (S.pump < 0) S.pump = 0; }
+  { const d = wrapA(S.h - S.camH), m = 3.2 * dt; S.camH += Math.abs(d) <= m ? d : (d > 0 ? m : -m); }
   if (!k.j) S.jd = 0;
   /* wobble after sloppy landings / hits: small heading + lean disturbance and drag */
   if (S.wob > .01) { const w = Math.sin(PHYS.t * 21) * S.wob; if (!S.crash && !S.air) { S.h += w * .5 * dt * Math.min(1, S.v / 6); S.lean += w * .08; S.v = Math.max(0, S.v - S.wob * 1.3 * dt); } S.wob = Math.max(0, S.wob - dt * 1.5); } else S.wob = 0;
@@ -290,20 +544,25 @@ function step(dt) {
 function airStep(dt, sg, thr, f, veh) {
   S.airT += dt; S.acc += (0 - S.acc) * Math.min(1, dt * 6); S.brk += (0 - S.brk) * Math.min(1, dt * 8); S.manual = S.nose = false;
   S.vy -= 9.8 * dt; S.y += S.vy * dt;
-  if (moveCol(f[0] * S.v * dt, f[1] * S.v * dt, PHYS.ASTEP + .3, true)) S.v *= .4;
-  if (PHYS.colResolve(PHYS.ASTEP)) { S.v *= .7; }
+  if (PHYS.ta) trAirMove(dt);
+  if (!PHYS.ta) {
+    if (moveCol(Math.sin(S.h) * S.v * dt, Math.cos(S.h) * S.v * dt, PHYS.ASTEP + .3, true)) S.v *= .4;
+    if (PHYS.colResolve(PHYS.ASTEP)) { S.v *= .7; }
+  }
   /* rotation: spin (L/R), backflip (brake), frontflip (brake + wheelie button) — real time needed, landing assist when released */
   const sr = 7 * (veh.spin || 1), fr = 8.2 * (veh.spin || 1);
   if (sg) S.spin -= sg * sr * dt; else if (S.spin !== 0) { const tg = Math.round(S.spin / PI) * PI, e = tg - S.spin; if (Math.abs(e) < .9) S.spin += e * Math.min(1, dt * 5); }
   if (k.b) S.pit += (k.w ? 1 : -1) * fr * dt; else if (S.pit !== 0) { const tg = Math.round(S.pit / (2 * PI)) * 2 * PI, e = tg - S.pit; if (Math.abs(e) < .8) S.pit += e * Math.min(1, dt * 4.5); }
   if (k.nh || k.oh) S.hand = 1;
   /* attitude: follows the trajectory, levels out to the ground slope when throttle is held (-> perfect landings) */
-  { const th = Math.atan2(S.vy, Math.max(S.v, 1)), gs = (H(S.x + f[0] * .8, S.z + f[1] * .8) - H(S.x, S.z)) / .8, gl = Math.atan(gs);
+  if (PHYS.ta) { const th = Math.atan2(S.vy, Math.max(Math.abs(PHYS.tvw), 1)); S.ap += (th - S.ap) * Math.min(1, dt * 6); }
+  else { const fx = Math.sin(S.h), fz = Math.cos(S.h), th = Math.atan2(S.vy, Math.max(S.v, 1)), gs = (PHYS.gh(S.x + fx * .8, S.z + fz * .8, S.y) - PHYS.gh(S.x, S.z, S.y)) / .8, gl = Math.atan(gs);
     S.ap += ((thr ? gl : th) - S.ap) * Math.min(1, dt * (thr ? 4.5 : 2.6)); }
   /* jump: coyote (just after leaving a ramp lip) and buffer (pressed just before touching down) */
   if (k.j && !S.jd) { S.jd = 1; if (PHYS.coy > 0 && !PHYS.jumped) { S.vy += 3.4 * Math.sqrt(Math.max(.2, veh.jump || 1)); PHYS.coy = 0; PHYS.jumped = true; GAME.emit('jump', { vy: S.vy, speed: S.v }); } else PHYS.jbuf = .14; }
   if (PHYS.coy > 0) PHYS.coy -= dt; if (PHYS.jbuf > 0) PHYS.jbuf -= dt;
   if (window.TRICKS) TRICKS.air(dt);
+  if (PHYS.ta) { trAirLand(); return; }
   if (S.grind === null && tryGrind(true)) return;
   const g = PHYS.ground(S.x, S.z, S.y, PHYS.ASTEP);
   if (S.y <= g) {
@@ -332,7 +591,8 @@ function groundStep(dt, sg, thr, f, veh, mx, an) {
   /* soft speed cap (boost can exceed mode top speed, then eases back) */
   if (S.v > cap) S.v += (cap - S.v) * Math.min(1, dt * (wOn ? 6 : 3));
   /* ---- slope ---- */
-  const sl = (H(S.x + f[0] * .6, S.z + f[1] * .6) - H(S.x - f[0] * .6, S.z - f[1] * .6)) / 1.2; S.v = Math.max(0, S.v - 7.2 * sl * dt * .65); S.gp += (-Math.atan(sl) - S.gp) * Math.min(1, dt * 10);
+  const sl = (PHYS.gh(S.x + f[0] * .6, S.z + f[1] * .6, S.y) - PHYS.gh(S.x - f[0] * .6, S.z - f[1] * .6, S.y)) / 1.2;
+  S.v = Math.max(0, S.v - 7.2 * (sl / (1 + .6 * sl * sl)) * dt * .65); S.gp += (-Math.atan(sl) - S.gp) * Math.min(1, dt * (Math.abs(sl) > .6 ? 20 : 10));
   /* ---- steering: speed sensitive, carving scrub ---- */
   S.st += (sg - S.st) * Math.min(1, dt * 11);
   const hnd = veh.handling || 1, carve = Math.abs(S.st) * Math.min(S.v / 12, 1);
@@ -340,9 +600,18 @@ function groundStep(dt, sg, thr, f, veh, mx, an) {
   if (carve > .05) S.v = Math.max(0, S.v - S.v * .045 * carve * dt);
   if (moveCol(f[0] * S.v * dt, f[1] * S.v * dt, .9) && S.v > .5) hitWall();
   if (PHYS.colResolve(PHYS.CSTEP) && S.v > .3) hitNormal(PHYS.nx, PHYS.nz);
+  /* ---- rolled onto the curve of a quarter pipe / half-pipe wall: switch to the transition's vertical plane ---- */
+  if (trCheck()) return;
   /* ---- ground following: no snapping on small steps, bump impulses, take-off detection ---- */
   const g = PHYS.ground(S.x, S.z, S.y, PHYS.CSTEP), pg = PHYS.pg === null ? g : PHYS.pg, vs = Math.max(-30, Math.min(30, (g - pg) / dt)); PHYS.pg = g;
-  if (S.v > 3 && vs - S.pvy < -8) { S.air = 1; S.vy = S.pvy; S.spin = 0; S.pit = 0; S.hand = 0; S.airT = 0; S.ap = S.gp; PHYS.coy = .13; PHYS.jumped = false; PHYS.jbuf = 0; S.manual = S.nose = false; GAME.emit('takeoff', { speed: S.v, vy: S.vy }); }
+  /* a surface that keeps going under the rider (roll-in, drop-in, stairs, bank) is followed, never a take-off */
+  const follow = PHYS.ssup !== null && S.y - g < 1.1;
+    if (PHYS.ssup && PHYS.ssup.kind === 'stairs') {   /* per-step suspension bumps */
+    const ry = PHYS.ssup.heightAt(S.x, S.z);
+    if (ry !== null && ry !== undefined && PHYS.sbr > -1e8 && Math.abs(ry - PHYS.sbr) > .05 && S.v > 1.5) S.susp = Math.max(S.susp, Math.min(.45, Math.abs(ry - PHYS.sbr) * 3 + S.v * .01));
+    PHYS.sbr = ry === null || ry === undefined ? -1e9 : ry;
+  } else PHYS.sbr = -1e9;
+  if (!follow && S.v > 3 && vs - S.pvy < -8) { S.air = 1; S.vy = S.pvy; S.spin = 0; S.pit = 0; S.hand = 0; S.airT = 0; S.ap = S.gp; PHYS.coy = .13; PHYS.jumped = false; PHYS.jbuf = 0; S.manual = S.nose = false; GAME.emit('takeoff', { speed: S.v, vy: S.vy }); }
   else {
     const jerk = vs - S.pvy; if (jerk > 1.6 && S.v > 2) S.susp = Math.max(S.susp, Math.min(.55, jerk / 14));
     S.pvy += (vs - S.pvy) * .5;

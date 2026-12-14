@@ -50,7 +50,7 @@ window.TRICKS = (function () {
   function begin(id, dir) { note(id); GAME.emit('trick:start', { id, dir }); }
 
   /* predicted time until touch-down (s), flat-ground estimate */
-  function tLand() { const g = H(S.x, S.z), a = S.y - g; if (a <= 0) return 0; return (S.vy + Math.sqrt(Math.max(0, S.vy * S.vy + 19.6 * a))) / 9.8; }
+  function tLand() { const g = PHYS.landY ? PHYS.landY() : H(S.x, S.z), a = S.y - g; if (a <= 0) return 0; return (S.vy + Math.sqrt(Math.max(0, S.vy * S.vy + 19.6 * a))) / 9.8; }
 
   function press() {
     const tl = tLand(); T.tl = tl;
